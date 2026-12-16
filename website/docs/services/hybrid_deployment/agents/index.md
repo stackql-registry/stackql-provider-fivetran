@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the agents resource in the fivetran hybrid_deployment service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -68,7 +68,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_by" /></td>
     <td><code>string</code></td>
-    <td>The actor who created the Hybrid Deployment Agent (example: created_by)</td>
+    <td>The actor who created the Hybrid Deployment Agent (example: created_by, x-terraform-ignore: Readonly audit field)</td>
 </tr>
 <tr>
     <td><CopyableCode code="deployment_type" /></td>
@@ -78,17 +78,17 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="enabled" /></td>
     <td><code>boolean</code></td>
-    <td>The boolean value specifying whether the Hybrid Deployment Agent is enabled.</td>
+    <td>The boolean value specifying whether the Hybrid Deployment Agent is enabled. (x-terraform-ignore: agent state managed by Fivetran, not set through the create request)</td>
 </tr>
 <tr>
     <td><CopyableCode code="last_used_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The time this Hybrid Deployment Agent was last used. (example: 2024-12-01T15:43:29.013729Z)</td>
+    <td>The time this Hybrid Deployment Agent was last used. (example: 2024-12-01T15:43:29.013729Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="online" /></td>
     <td><code>boolean</code></td>
-    <td>The boolean value specifying whether the Hybrid Deployment Agent is online.</td>
+    <td>The boolean value specifying whether the Hybrid Deployment Agent is online. (x-terraform-ignore: agent connectivity state reported by the server)</td>
 </tr>
 <tr>
     <td><CopyableCode code="registered_at" /></td>
@@ -98,17 +98,17 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="updated_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>Time when this Hybrid Deployment Agent was updated. (example: 2024-12-01T15:43:29.013729Z)</td>
+    <td>Time when this Hybrid Deployment Agent was updated. (example: 2024-12-01T15:43:29.013729Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="usage" /></td>
     <td><code>array</code></td>
-    <td></td>
+    <td> (x-terraform-ignore: connections and destinations that use the agent; set on those resources)</td>
 </tr>
 <tr>
     <td><CopyableCode code="version" /></td>
     <td><code>string</code></td>
-    <td>Version of the Hybrid Deployment Agent (example: version)</td>
+    <td>Version of the Hybrid Deployment Agent (example: version, x-terraform-ignore: agent version reported by the running agent)</td>
 </tr>
 </tbody>
 </table>
@@ -142,7 +142,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_by" /></td>
     <td><code>string</code></td>
-    <td>The actor who created the Hybrid Deployment Agent (example: created_by)</td>
+    <td>The actor who created the Hybrid Deployment Agent (example: created_by, x-terraform-ignore: Readonly audit field)</td>
 </tr>
 <tr>
     <td><CopyableCode code="deployment_type" /></td>
@@ -152,17 +152,17 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="enabled" /></td>
     <td><code>boolean</code></td>
-    <td>The boolean value specifying whether the Hybrid Deployment Agent is enabled.</td>
+    <td>The boolean value specifying whether the Hybrid Deployment Agent is enabled. (x-terraform-ignore: agent state managed by Fivetran, not set through the create request)</td>
 </tr>
 <tr>
     <td><CopyableCode code="last_used_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The time this Hybrid Deployment Agent was last used. (example: 2024-12-01T15:43:29.013729Z)</td>
+    <td>The time this Hybrid Deployment Agent was last used. (example: 2024-12-01T15:43:29.013729Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="online" /></td>
     <td><code>boolean</code></td>
-    <td>The boolean value specifying whether the Hybrid Deployment Agent is online.</td>
+    <td>The boolean value specifying whether the Hybrid Deployment Agent is online. (x-terraform-ignore: agent connectivity state reported by the server)</td>
 </tr>
 <tr>
     <td><CopyableCode code="registered_at" /></td>
@@ -172,17 +172,17 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="updated_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>Time when this Hybrid Deployment Agent was updated. (example: 2024-12-01T15:43:29.013729Z)</td>
+    <td>Time when this Hybrid Deployment Agent was updated. (example: 2024-12-01T15:43:29.013729Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="usage" /></td>
     <td><code>array</code></td>
-    <td></td>
+    <td> (x-terraform-ignore: connections and destinations that use the agent; set on those resources)</td>
 </tr>
 <tr>
     <td><CopyableCode code="version" /></td>
     <td><code>string</code></td>
-    <td>Version of the Hybrid Deployment Agent (example: version)</td>
+    <td>Version of the Hybrid Deployment Agent (example: version, x-terraform-ignore: agent version reported by the running agent)</td>
 </tr>
 </tbody>
 </table>

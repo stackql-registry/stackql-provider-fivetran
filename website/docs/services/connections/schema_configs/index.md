@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the schema_configs resource in the fivetran connections service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -67,7 +67,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="schemas" /></td>
     <td><code>object</code></td>
-    <td>The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error. (title: Schemas)</td>
+    <td>The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not `name_in_destination`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied. (title: Schemas)</td>
 </tr>
 </tbody>
 </table>
@@ -143,7 +143,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a></td>
     <td></td>
-    <td>Triggers a historical sync of all data for multiple schema tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard.</td>
+    <td>Triggers a historical sync for the specified tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard. The request body maps each schema name to the list of its table names to re-sync, for example `&#123;"schema_name": &#91;"table1", "table2"&#93;&#125;`. Use the schema and table names as stored in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response, not `name_in_destination`.</td>
 </tr>
 </tbody>
 </table>
@@ -169,12 +169,12 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-schema_name">
     <td><CopyableCode code="schema_name" /></td>
     <td><code>string</code></td>
-    <td>The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
+    <td>The schema name as stored in the connection schema config: the key under `schemas` in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
 </tr>
 <tr id="parameter-table_name">
     <td><CopyableCode code="table_name" /></td>
     <td><code>string</code></td>
-    <td>The table name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
+    <td>The table name as stored in the connection schema config: the key under `tables` in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
 </tr>
 </tbody>
 </table>
@@ -247,7 +247,7 @@ schemas
     - name: schemas
       value: "{{ schemas }}"
       description: |
-        The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error.
+        The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not \`name_in_destination\`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied.
     - name: schema_change_handling
       value: "{{ schema_change_handling }}"
       description: |
@@ -376,15 +376,11 @@ EXEC fivetran.connections.schema_configs.reload
 </TabItem>
 <TabItem value="resync_tables">
 
-Triggers a historical sync of all data for multiple schema tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard.
+Triggers a historical sync for the specified tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard. The request body maps each schema name to the list of its table names to re-sync, for example `&#123;"schema_name": ["table1", "table2"]&#125;`. Use the schema and table names as stored in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response, not `name_in_destination`.
 
 ```sql
 EXEC fivetran.connections.schema_configs.resync_tables 
-@connection_id='{{ connection_id }}' --required 
-@@json=
-'{
-"schema": "{{ schema }}"
-}'
+@connection_id='{{ connection_id }}' --required
 ;
 ```
 </TabItem>

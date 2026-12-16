@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the connector_types resource in the fivetran metadata service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -88,7 +88,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="icon_url" /></td>
     <td><code>string</code></td>
-    <td>The icon resource URL (example: https:​//fivetran.com/integrations/google_ads/resources/google-ads.png)</td>
+    <td>The icon resource URL (example: https:​//fivetran.com/integrations/google_ads/resources/google-ads.svg)</td>
 </tr>
 <tr>
     <td><CopyableCode code="icons" /></td>
@@ -118,6 +118,11 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="supported_features" /></td>
     <td><code>array</code></td>
+    <td></td>
+</tr>
+<tr>
+    <td><CopyableCode code="supports_schema_reload" /></td>
+    <td><code>boolean</code></td>
     <td></td>
 </tr>
 <tr>
@@ -162,7 +167,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="icon_url" /></td>
     <td><code>string</code></td>
-    <td>The icon resource URL (example: https:​//fivetran.com/integrations/google_ads/resources/google-ads.png)</td>
+    <td>The icon resource URL (example: https:​//fivetran.com/integrations/google_ads/resources/google-ads.svg)</td>
 </tr>
 <tr>
     <td><CopyableCode code="icons" /></td>
@@ -192,6 +197,11 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="supported_features" /></td>
     <td><code>array</code></td>
+    <td></td>
+</tr>
+<tr>
+    <td><CopyableCode code="supports_schema_reload" /></td>
+    <td><code>boolean</code></td>
     <td></td>
 </tr>
 <tr>
@@ -296,6 +306,7 @@ link_to_erd,
 service_status,
 service_status_updated_at,
 supported_features,
+supports_schema_reload,
 type
 FROM fivetran.metadata.connector_types
 WHERE service = '{{ service }}' -- required
@@ -319,6 +330,7 @@ link_to_erd,
 service_status,
 service_status_updated_at,
 supported_features,
+supports_schema_reload,
 type
 FROM fivetran.metadata.connector_types
 WHERE "limit" = '{{ limit }}'

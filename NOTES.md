@@ -1,22 +1,22 @@
 # NOTES
 
-Findings from the build, answered with evidence where possible. Sources: the pinned spec (`provider-dev/downloaded/fivetran-v1.json`, upstream sha256 `7da34593de3f...`, fetched 2026-09-27, see `provider-dev/config/spec_pin.json`), the endpoint inventory (`provider-dev/config/endpoint_inventory.csv`), the mock-server integration suite (`tests/integration/`), probes of the stackql engine (v0.12.718) against the mock, direct calls to the live API, the live smoke suite, and the Terraform provider and Go SDK sources (`fivetran/terraform-provider-fivetran`, `fivetran/go-fivetran`). Sibling-build findings (supabase, clickhouse, keycloak) are reused, not re-derived.
+Findings from the build, answered with evidence where possible. Sources: the pinned spec (`provider-dev/downloaded/fivetran-v1.json`, upstream sha256 `145d823e8b50...`, fetched 2026-12-16 - first pinned 2026-09-27 at `7da34593de3f...`, see finding 16 and `provider-dev/config/spec_pin.json`), the endpoint inventory (`provider-dev/config/endpoint_inventory.csv`), the mock-server integration suite (`tests/integration/`), probes of the stackql engine against the mock (v0.12.718 for the first build, v1.2.1028 for the 2026-12-16 refresh), direct calls to the live API, the live smoke suite, and the Terraform provider and Go SDK sources (`fivetran/terraform-provider-fivetran`, `fivetran/go-fivetran`). Sibling-build findings (supabase, clickhouse, keycloak) are reused, not re-derived.
 
 ## 1. The spec and its deterministic fixes
 
-Fivetran serves one unversioned OpenAPI 3.0.1 document at `https://fivetran.com/assets-docs/openapi/file_v1.json` (linked from the "OpenAPI definition" page of the API reference): 105 paths, 179 operations, 2,989 schemas, 3.2 MB. It validates with swagger-parser as served. The fixes below are applied in `record_spec_pin.mjs` before validation and counted in the pin; the committed snapshot is the fixed document, pretty-printed (700 KB, 147 schemas), so a refresh is a readable diff.
+Fivetran serves one unversioned OpenAPI 3.0.1 document at `https://fivetran.com/assets-docs/openapi/file_v1.json` (linked from the "OpenAPI definition" page of the API reference): 108 paths, 183 operations, 3,028 schemas, 3.4 MB (2026-12-16; 105 paths, 179 operations and 2,989 schemas at the first pin). It validates with swagger-parser as served. The fixes below are applied in `record_spec_pin.mjs` before validation and counted in the pin; the committed snapshot is the fixed document, pretty-printed (750 KB, 151 schemas), so a refresh is a readable diff. The counts in the table are those of the current pin.
 
 | Fix class | Count | What and why |
 |---|---|---|
 | `discriminator_families_collapsed` | 15 | Request and response schemas for connections, destinations, log services, private links, transformations and transformation projects carry a `discriminator` whose mapping fans out to one schema per connector or service type. The operations reference the base schema only. The discriminator is removed. |
-| `discriminator_variants_dropped` | 1,702 | The mapped variants (781 connection types alone, each with a request, a response and a config schema). |
+| `discriminator_variants_dropped` | 1,712 | The mapped variants (781 connection types alone, each with a request, a response and a config schema). |
 | `variant_properties_declared` | 20 | The properties the variants add (`config`, `auth`, `external_secrets_keys_config`, `project_config`, `transformation_config`) are declared on the base as objects: typed from the variants where a family has one or two variants, free-form otherwise. |
-| `orphan_schemas_removed` | 2,842 | Schemas unreachable from any operation after the collapse. |
-| `accept_header_params_removed` | 157 | See finding 4. |
-| `accept_header_versioned_removed` | 22 | See finding 4. |
+| `orphan_schemas_removed` | 2,877 | Schemas unreachable from any operation after the collapse. |
+| `accept_header_params_removed` | 160 | See finding 4. |
+| `accept_header_versioned_removed` | 23 | See finding 4. |
 | `bare_object_response_enveloped` | 3 | See finding 3. |
 | `data_array_declared` | 1 | See finding 3. |
-| `relative_doc_links_absolutized` | 55 | Descriptions link to the vendor's documentation with site-relative markdown links (`](/docs/...)`); rewritten to `https://fivetran.com/docs/...`. Left relative they are broken links on the docs site. |
+| `relative_doc_links_absolutized` | 66 | Descriptions link to the vendor's documentation with site-relative markdown links (`](/docs/...)`); rewritten to `https://fivetran.com/docs/...`. Left relative they are broken links on the docs site. |
 | `required_name_corrected` | 2 | `required` names a property the schema does not declare, where the snake_case form is declared: `hubServerUrl` for `hub_server_url` (HVR hub registration) and `columnType` for `column_type` (row filter clause). |
 
 **Consequence of the collapse:** `config` and `auth` are JSON values at the SQL surface. The keys a connector type accepts are queryable through the provider itself: `SELECT config, auth FROM fivetran.metadata.connector_types WHERE service = '<type>'`. A refresh that only adds connector types moves the upstream hash and leaves the snapshot byte-identical.
@@ -45,26 +45,26 @@ Object keys on writes: the generator sets `objectKey` on GET operations only. `p
 
 ## 4. The Accept header and API version 2
 
-The spec declares an `Accept` header parameter on every operation: `application/json` on 157, `application/json;version=2` on the 22 connection and destination operations. The Go SDK sends `version=2` for the same services.
+The spec declares an `Accept` header parameter on every operation: `application/json` on 160, `application/json;version=2` on the 23 connection and destination operations. The Go SDK sends `version=2` for the same services.
 
 It is not expressible, and it does not matter today:
 
 - stackql always sends the declared response media type as `Accept`. With the parameter kept and its default in place (any-sdk prefills header parameters from their schema default), the mock still received `Accept: application/json`.
 - Direct calls to the live API with `application/json`, `application/json;version=2`, `*/*` and no `Accept` returned byte-identical bodies for a connection and a destination read.
 
-All 179 parameters are removed, so no method shows an `Accept` parameter. If the vendor ever makes the versions diverge, this is the finding to revisit.
+All 183 parameters are removed, so no method shows an `Accept` parameter. If the vendor ever makes the versions diverge, this is the finding to revisit.
 
 ## 5. Pagination: one configuration for the whole provider
 
-Cursor pagination is uniform: `cursor` and `limit` query parameters in, `data.next_cursor` out. 32 collections declare it. It is configured once per service document (`x-stackQL-config.pagination`, from the Makefile's `SERVICE_CONFIG`): request token `cursor` in the query, response token `$.data.next_cursor` in the body. The response token path is absolute, not relative to the object key.
+Cursor pagination is uniform: `cursor` and `limit` query parameters in, `data.next_cursor` out. 35 collections declare it. It is configured once per service document (`x-stackQL-config.pagination`, from the Makefile's `SERVICE_CONFIG`): request token `cursor` in the query, response token `$.data.next_cursor` in the body. The response token path is absolute, not relative to the object key.
 
 stackql reads at most 20 pages per query by default (`--http.response.pageLimit`, any value <= 0 removes the cap): 2,000 rows at the API's default page size, 20,000 at `"limit" = 1000`.
 
-Proven on the mock (page size 2: groups 3 rows in 2 calls, connector types 5 rows in 3 calls) and live (792 connector types in 8 calls at the default page size of 100). `limit` accepts 1 to 1000; `WHERE "limit" = 1000` is the way to spend fewer calls. Four collections declare no `cursor` parameter: the two external secrets manager entity reads, the connection warnings, and the public connector metadata (a bare array).
+Proven on the mock (page size 2: groups 3 rows in 2 calls, connector types 5 rows in 3 calls) and live (792 connector types in 8 calls at the default page size of 100). `limit` accepts 1 to 1000; `WHERE "limit" = 1000` is the way to spend fewer calls. Three collections declare no `cursor` parameter: the two external secrets manager entity reads and the public connector metadata (a bare array). The connection warnings gained `cursor` and `limit` in the 2026-12-16 refresh.
 
 ### Predicate pushdown, and why LIMIT is not pushed down
 
-Filters the API supports are declared query parameters and travel as such: `group_id` and `"schema"` on connections, `active`, `user_type` and `has_api_key` on users, `group_id`, `project_id` and `type` on transformations, `service` and `name` on package metadata, `duration`, `start_time` and `end_time` on sync history, `esm_id` and `type` on secrets manager entities, and `"limit"` everywhere a cursor exists. Everything else is filtered client-side. The API has no filter expression, projection or ordering parameter, so `queryParamPushdown` `filter`, `select` and `orderBy` have nothing to map to.
+Filters the API supports are declared query parameters and travel as such: `group_id`, `"schema"`, `service` and `statuses` (comma-separated) on connections, `active`, `user_type` and `has_api_key` on users, `group_id`, `project_id` and `type` on transformations, `service` and `name` on package metadata, `duration`, `start_time` and `end_time` on sync history, `esm_id` and `type` on secrets manager entities, and `"limit"` everywhere a cursor exists. Everything else is filtered client-side. The API has no filter expression, projection or ordering parameter, so `queryParamPushdown` `filter`, `select` and `orderBy` have nothing to map to.
 
 `queryParamPushdown.top` (SQL `LIMIT` -> the `limit` parameter) was tried on the mock and rejected. stackql pages to exhaustion whether or not a `LIMIT` is present, so pushing `LIMIT 1` down makes the page size 1 and multiplies the calls:
 
@@ -99,7 +99,7 @@ HTTP basic authentication with the API key as username and the API secret as pas
 
 The wire is snake_case in request and response bodies. Two corners are not:
 
-- **Path parameters** are camelCase in the spec (`connectionId`, `groupId`, ...). A path parameter's name never reaches the wire, so `bin/split.mjs` renames them all to snake_case in the path keys and declarations. Three names are also unified so that one entity has one key: `DELETE /v1/users/{id}` uses `user_id` like its siblings (the two upstream path items merge into one), and the columns read uses `schema_name` and `table_name` like the schema and table edits beside it.
+- **Path parameters** are camelCase in the spec (`connectionId`, `groupId`, ...). A path parameter's name never reaches the wire, so `bin/split.mjs` renames them all to snake_case in the path keys and declarations. Three names were also unified so that one entity has one key: `DELETE /v1/users/{id}` uses `user_id` like its siblings (the two upstream path items merged into one), and the columns read uses `schema_name` and `table_name` like the schema and table edits beside it. Since the 2026-12-16 refresh the vendor itself names them `{userId}`, `{schemaName}` and `{tableName}`, so the snake_case rename gives the same keys and the overrides in `lib/spec_helpers.mjs` match nothing.
 - **One query parameter** is camelCase: `groupId` on the hybrid deployment agent list. It is a wire name, so it stays, and `request.nativeCasing: camel` on that method lets `WHERE group_id = ...` resolve to it (proven on the wire).
 
 `snake_case_aliases: true` is set on the provider so that stackql and the generated docs present that parameter as `group_id`. There are no camelCase response properties in the spec (checked across every schema), so the setting changes nothing else.
@@ -118,6 +118,12 @@ As the supabase build found, on stackql v0.12.718:
 - `UPDATE ... SET paused = 'false', sync_frequency = 720` sends both as strings. The live API coerces them (`sync_frequency` came back as 720, `paused` as false).
 - `EXEC ... @name = true` is a parser error; EXEC takes strings and numbers, and JSON-shaped strings become objects. A value whose type does not match the declared schema (a number for the `expiration_period` enum) results in no request being sent and no error being printed, so the smoke and integration suites assert on the wire call, not on the absence of an error.
 
+From stackql v1.0 the execution engine is omnisdk (it replaced any-sdk). Checked on v1.2.1028 for the 2026-12-16 refresh:
+
+- A JSON-shaped string is decoded into an object or array only where the schema requires that shape (documented in omnisdk's developer guide). On v0.12.718 it was decoded whatever the declared type. The provider-utils normalize pass rewrites a structure-less object (`type: object` alone, or a reference to one such as the vendor's `JsonNode`) to `type: string`, so on v1.x such a body attribute went out as a JSON string: the integration suite caught `UPDATE ... SET state = '{"cursor": ...}'` sending `"state": "{\"cursor\": ...}"`. Nine request body attributes were affected (`config`, `auth` and `external_secrets_keys_config` on the connection update, `config` on the destination update, the account log service create and the log service update, the secrets manager create and update, and `state`). `pre_normalize.mjs` (step 4) now declares them `type: object, additionalProperties: true` before normalize, which leaves them objects; all nine travel as JSON objects again (proven on the mock for `state` and the connection `config`).
+- `SHOW METHODS` lists a required body attribute with a `data__` prefix (`data__group_id, data__service` on `connections.create`); path and query parameters keep their plain names. INSERT and EXEC still take the plain names. `tests/offline_validation.mjs` asserts the prefixed form.
+- `WHERE group_id = ...` on `hybrid_deployment.agents` no longer reaches the wire as `groupId` (finding 8); the predicate is applied to the rows after an unfiltered read, so the rows are right but every page is read. `WHERE groupId = ...` still travels. This is an engine regression, reported with the refresh; the integration check for it is left failing.
+
 ## 11. List rows are summaries on five resources
 
 stackql projects the columns of the method it routes to. On five resources the collection returns fewer properties than the single read, so a column can exist in `DESCRIBE` and be "no such column" on the list:
@@ -130,13 +136,14 @@ stackql projects the columns of the method it routes to. On five resources the c
 | `transformations.transformation_projects` | `status`, `errors`, `setup_tests`, `project_config` |
 | `networking.proxy_agents` | `usage` (the list has `connector_count`, `destination_count` instead) |
 
-Connections do not have this split: the list carries `config` and `status`. The docs state it; the resources are not split, because the entity is the same.
+Connections did not have this split: the list carried `config` and `status` (observed live at the first build). Since the 2026-12-16 refresh the vendor's list row schema (`ConnectorResponse`) no longer declares `config`; stackql v1.2 still returns the column from the list when the API sends it (proven on the mock), and whether the live list still sends it has not been re-checked. The docs state it; the resources are not split, because the entity is the same.
 
 ## 12. Mapping decisions
 
-15 services, 45 resources, 176 methods (71 SELECT, 28 INSERT, 23 UPDATE, 29 DELETE, 25 EXEC); 3 operations skip-coded. Rules are in `map_operations.mjs`; `all_services.csv` is the record.
+15 services, 48 resources, 180 methods (75 SELECT, 28 INSERT, 23 UPDATE, 28 DELETE, 26 EXEC); 3 operations skip-coded. Rules are in `map_operations.mjs`; `all_services.csv` is the record.
 
-- **Lifecycle actions are methods of the resource they act on**, so the resource stays selectable: `connections.sync`, `resync`, `move`, `run_setup_tests`, `create_connect_card`; `destinations.run_setup_tests`; `transformations.run`, `cancel`, `upgrade_package`; `system_keys.rotate`; `api_keys.rotate`; `agents.re_auth`, `reset_credentials`; `proxy_agents.regenerate_secrets`; `webhooks.test`; `schema_configs.reload`, `drop_columns`, `resync_tables`.
+- **Lifecycle actions are methods of the resource they act on**, so the resource stays selectable: `connections.sync`, `resync`, `move`, `run_setup_tests`, `create_connect_card`; `destinations.run_setup_tests`; `transformations.run`, `cancel`, `upgrade_package`; `system_keys.rotate`; `api_keys.rotate`; `agents.re_auth`, `reset_credentials`; `proxy_agents.regenerate_secrets`; `webhooks.test`; `schema_configs.reload`, `drop_columns`, `resync_tables`; `warnings.dismiss`.
+- **`warnings.dismiss` is EXEC** on `POST .../dismiss-warnings` (body `warning_types`, all active warnings when omitted). Until the 2026-12-16 refresh it was DELETE on `DELETE .../warnings/{warningType}`, which the vendor removed (finding 16).
 - **`remove_account_role` is EXEC**, not DELETE: `DELETE /v1/users/{id}/role` removes the account-level role and leaves the user (or team). Confirmed live on a team (`role` is null afterwards).
 - **Schema configuration is one resource with three UPDATE methods** routed by signature: `update` (`connection_id`), `update_schema` (+ `schema_name`), `update_table` (+ `table_name`). They edit the document the `schema_configs` read returns. Column edits are `columns.update` / `columns.delete`, next to the columns read.
 - **Webhooks have two INSERT methods** routed by signature: `create_account_webhook`, and `create_group_webhook` when `group_id` is supplied. Confirmed live.
@@ -164,13 +171,44 @@ Things the suite deliberately does not do: invite a user (`users.create` sends a
 
 A `fivetran` provider built from an older spec is in the stackql registry (latest version `v23.04.00132`; 9 services, `connectors` naming, method names taken from the vendor's operationIds, `FIVETRAN_API_KEY` / `FIVETRAN_API_SECRET`). The vendor has since renamed connectors to connections throughout the API. This build replaces it; service, resource, method and parameter names and the credential variable names all change. `all_services.csv` starts the stable record from this build. Until this build is published, `make smoke-live` runs against the old provider and fails.
 
+## 16. Spec refresh 2026-12-16
+
+The pin check reported upstream drift against the first pin (`7da34593de3f...`, 2026-09-27). The served document moved twice on 2026-12-16 (an earlier fetch returned `d3c27c5a0515...`, a later one `145d823e8b50...`, with the same path, operation and post-fix schema counts); the later one is pinned and a re-fetch verified it unchanged. Accepted with `make refresh-spec`: 108 paths (was 105), 183 operations (179), 3,028 upstream schemas (2,989), 151 after the fixes (147). The existing fix classes cover it; no new class at the pin step. Rebuilt with `@stackql/provider-utils` 0.8.0 (generated docs now carry a per-page description).
+
+Operations:
+
+| Change | Operation | Provider |
+|---|---|---|
+| added | `GET /check` (`health_check`, unauthenticated, tagged Public Endpoints) | `metadata.api_health.get` |
+| added | `GET /v1/metadata/log-service-types`, `.../{service}` | `metadata.log_service_types.list` / `get` |
+| added | `GET /v1/connections/{connectionId}/errors` | `connections.errors.list` |
+| added | `POST /v1/connections/{connectionId}/dismiss-warnings` (body `warning_types`) | `connections.warnings.dismiss` (EXEC) |
+| removed | `DELETE /v1/connections/{connectionId}/warnings/{warningType}` | was `connections.warnings.dismiss` (DELETE) |
+| path renamed, same operationId | `DELETE /v1/users/{id}` -> `{userId}`; the columns read `{schema}/{table}` -> `{schemaName}/{tableName}` | unchanged (finding 8) |
+| new query parameters | `GET /v1/connections`: `service`, `statuses` | pushed down (finding 5) |
+| now paginated | `GET /v1/connections/{connectionId}/warnings`: `cursor`, `limit`; items are `ConnectionWarningResponse` | `connections.warnings.list` |
+
+**Breaking mapping change, accepted with `ALLOW_BREAKING_MAPPING_CHANGES=1`:** `dismiss_connection_warning` is gone upstream. The method keeps its name on the same resource and becomes EXEC: `DELETE FROM fivetran.connections.warnings WHERE connection_id = '...' AND warning_type = '...'` becomes `EXEC fivetran.connections.warnings.dismiss @connection_id = '...', @warning_types = '["..."]'` (omit `@warning_types` to dismiss all). The split gained one rule (`^/check$` -> `metadata`), `post_process.mjs` accepts `/check` as a path root, and `map_operations.mjs` has rules for the three new resources.
+
+Schemas (7 added, 3 removed, 55 changed):
+
+- The sync action now declares `data.result` (`STARTED`, `PAUSED`, `INCOMPLETE`, `ALREADY_RUNNING`, `NOT_STARTED`). `post_process.mjs` sets `$.data` on it like every write that declares `data` (65 methods, was 64). The mock sends the declared shape; it is not observed live, because a sync is billable (finding 14). If the live API answers without `data`, stackql reports `unknown key data` after the sync has started (finding 3).
+- `config` is no longer declared on the connection list row (finding 11).
+- Connector SDK packages: `connection_id` replaced by `connection_ids` (array), `download_enabled` added (column change on `connector_sdk.packages`).
+- New fields: `created_by` and `data_checks` on connections, `schedule` and `data_checks` on the connection create and update (`destination_schema_names` on the update), `time_zone` on the connection schedule, `duration` and `rows` on sync history stages, `supports_schema_reload` on connector types, `gateway_host` and `gateway_port` on the proxy agent create response.
+- `ResyncConnectorRequest.scope` is declared as a map of schema name -> table names, the shape the docs and the mock already used.
+- Enum corrections: `sync_frequency` values are integers (were strings on an integer property); move job status gains four `ROLLBACK_*` values; the role `scope` enum moved onto the array items.
+- A vendor extension, `x-terraform-ignore`, is on 44 properties. It is carried into the generated documents and has no effect on stackql.
+
+Engine: CI installs the latest stackql (v1.2.1028), whose engine is omnisdk. Its effects are in finding 10: the `data__` prefix in `SHOW METHODS` (offline expectations updated), free-form request body objects (fixed in `pre_normalize.mjs`), and the `group_id` -> `groupId` pushdown regression on `hybrid_deployment.agents` (reported, check left failing).
+
 ## Testing requirements
 
 Four layers, in order:
 
 1. `make test-offline` - 48 checks over the provider documents and `SHOW` / `DESCRIBE` against the local file registry, then 11 checks of the mapping stability check itself against fixtures (a moved, renamed, re-verbed, re-keyed, skipped or removed operation fails; an addition or a path change passes).
 2. `make test-integration` - 76 row-level and wire-level checks against `tests/integration/mock_fivetran_server.mjs`, then every SQL statement in the landing page and the README run against the mock (`run_docs_examples.mjs`).
-3. `make test-meta` - the meta-route walk: 15 services, 45 resources, 176 methods.
+3. `make test-meta` - the meta-route walk: 15 services, 48 resources, 180 methods.
 4. `make smoke` / `smoke-live` / `smoke-read-only` / `smoke-cleanup` - live, 89 checks in a full run, everything named `stackql_smoke_<stamp>`, breadcrumbs swept before and after, budget checked first.
 
 Never against a production account.

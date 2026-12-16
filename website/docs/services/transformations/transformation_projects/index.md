@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the transformation_projects resource in the fivetran transformations service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -83,7 +83,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="setup_tests" /></td>
     <td><code>array</code></td>
-    <td>The setup tests results</td>
+    <td>The setup tests results (x-terraform-ignore: setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state)</td>
 </tr>
 <tr>
     <td><CopyableCode code="status" /></td>
@@ -333,7 +333,7 @@ type
     - name: run_tests
       value: {{ run_tests }}
       description: |
-        The boolean flag specifies if the project should be tested after creation or update operation
+        The boolean flag defining if the project should be tested after creation or update operation
     - name: project_config
       description: |
         Depends on \`type\` (DBT_CORE).
@@ -347,6 +347,8 @@ type
         target_name: "{{ target_name }}"
         environment_vars:
           - "{{ environment_vars }}"
+        use_latest_patch_version: {{ use_latest_patch_version }}
+        should_run_dbt_deps: {{ should_run_dbt_deps }}
 `}</CodeBlock>
 
 </TabItem>

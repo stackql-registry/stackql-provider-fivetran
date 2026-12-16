@@ -56,14 +56,14 @@ function check(name, cond, note = '') {
 const EXPECTED_RESOURCES = {
   account: ['account_info', 'roles', 'system_keys'],
   certificates: ['certificates', 'connection_certificates', 'connection_fingerprints', 'destination_certificates', 'destination_fingerprints'],
-  connections: ['columns', 'connections', 'move_jobs', 'schema_configs', 'states', 'sync_history', 'warnings'],
+  connections: ['columns', 'connections', 'errors', 'move_jobs', 'schema_configs', 'states', 'sync_history', 'warnings'],
   connector_sdk: ['packages'],
   destinations: ['destinations'],
   external_logging: ['account_log_services', 'log_services'],
   external_secrets_managers: ['entities', 'secrets_managers'],
   groups: ['connections', 'groups', 'service_accounts', 'ssh_public_keys', 'users'],
   hybrid_deployment: ['agents', 'hvr_hubs'],
-  metadata: ['connector_types', 'public_connector_types'],
+  metadata: ['api_health', 'connector_types', 'log_service_types', 'public_connector_types'],
   networking: ['private_links', 'proxy_agent_connections', 'proxy_agents'],
   teams: ['connection_memberships', 'group_memberships', 'teams', 'user_memberships'],
   transformations: ['package_metadata', 'transformation_projects', 'transformations'],
@@ -114,7 +114,7 @@ for (const svc of EXPECTED_SERVICES) {
 }
 check('service documents: fixed server, service-level cursor pagination, snake_case path parameters, no header parameters, object keys on every select', problems.length === 0, problems.slice(0, 4).join('; '));
 check(`naive request body translation on every method with a body (${bodyMethods})`, bodyMethods > 0 && naiveTotal === bodyMethods, `${naiveTotal}/${bodyMethods}`);
-check('176 methods, 71 of them selects', methodTotal === 176 && selectTotal === 71, `${methodTotal} methods, ${selectTotal} selects`);
+check('180 methods, 75 of them selects', methodTotal === 180 && selectTotal === 75, `${methodTotal} methods, ${selectTotal} selects`);
 
 // ---- the registry as stackql sees it
 let r = await runSql('SHOW SERVICES IN fivetran');
@@ -133,6 +133,11 @@ const methodsOf = async (fqrn) => {
   const res = await runSql(`SHOW METHODS IN ${fqrn}`);
   return { byName: Object.fromEntries(res.rows.map((m) => [m.MethodName, m])), raw: res };
 };
+// RequiredParams as SHOW METHODS lists them, sorted. Since stackql v1.0
+// (omnisdk) a required request body field is listed with the data__ prefix
+// (data__group_id), path and query parameters without it. The prefix is
+// the listing's way of marking a body field; INSERT / EXEC still take the
+// plain name (covered by the integration suite).
 const req = (m) => String(m?.RequiredParams || '').split(',').map((s) => s.trim()).filter(Boolean).sort().join(',');
 
 // connections: verbs and lifecycle actions on the resource
@@ -142,14 +147,14 @@ check('connections verbs (list/get SELECT, create INSERT, update UPDATE, delete 
   byName.list?.SQLVerb === 'SELECT' && byName.get?.SQLVerb === 'SELECT' && byName.create?.SQLVerb === 'INSERT' && byName.update?.SQLVerb === 'UPDATE' && byName.delete?.SQLVerb === 'DELETE' &&
   ['sync', 'resync', 'move', 'run_setup_tests', 'create_connect_card'].every((m) => byName[m]?.SQLVerb === 'EXEC'), JSON.stringify(raw.rows));
 check('connections.list has no required params; get requires connection_id', req(byName.list) === '' && req(byName.get) === 'connection_id', JSON.stringify([byName.list, byName.get]));
-check('connections.create requires group_id, service (naive body translate)', req(byName.create) === 'group_id,service', JSON.stringify(byName.create));
-check('connections.move requires connection_id, destination_group_id', req(byName.move) === 'connection_id,destination_group_id', JSON.stringify(byName.move));
+check('connections.create requires body fields group_id, service (naive body translate)', req(byName.create) === 'data__group_id,data__service', JSON.stringify(byName.create));
+check('connections.move requires connection_id and body field destination_group_id', req(byName.move) === 'connection_id,data__destination_group_id', JSON.stringify(byName.move));
 
 ({ byName, raw } = await methodsOf('fivetran.connections.schema_configs'));
 check('schema_configs: three UPDATE methods with distinct signatures',
   byName.update?.SQLVerb === 'UPDATE' && req(byName.update) === 'connection_id' &&
-  byName.update_schema?.SQLVerb === 'UPDATE' && req(byName.update_schema) === 'connection_id,enabled,schema_name' &&
-  byName.update_table?.SQLVerb === 'UPDATE' && req(byName.update_table) === 'connection_id,enabled,schema_name,table_name', JSON.stringify(raw.rows));
+  byName.update_schema?.SQLVerb === 'UPDATE' && req(byName.update_schema) === 'connection_id,data__enabled,schema_name' &&
+  byName.update_table?.SQLVerb === 'UPDATE' && req(byName.update_table) === 'connection_id,data__enabled,schema_name,table_name', JSON.stringify(raw.rows));
 check('schema_configs: reload / drop_columns / resync_tables EXEC', ['reload', 'drop_columns', 'resync_tables'].every((m) => byName[m]?.SQLVerb === 'EXEC'), JSON.stringify(raw.rows));
 
 ({ byName, raw } = await methodsOf('fivetran.connections.columns'));
@@ -159,16 +164,16 @@ check('columns: get by connection_id, schema_name, table_name (unified names); u
 ({ byName, raw } = await methodsOf('fivetran.users.users'));
 check('users: get / update / delete all key on user_id (DELETE is {id} upstream); remove_account_role EXEC',
   req(byName.get) === 'user_id' && req(byName.update) === 'user_id' && req(byName.delete) === 'user_id' && byName.remove_account_role?.SQLVerb === 'EXEC', JSON.stringify(raw.rows));
-check('users.create requires email, family_name, given_name', req(byName.create) === 'email,family_name,given_name', JSON.stringify(byName.create));
+check('users.create requires body fields email, family_name, given_name', req(byName.create) === 'data__email,data__family_name,data__given_name', JSON.stringify(byName.create));
 
 ({ byName, raw } = await methodsOf('fivetran.webhooks.webhooks'));
-check('webhooks: create_account_webhook (events, url) and create_group_webhook (+ group_id) are both INSERT; test EXEC',
-  byName.create_account_webhook?.SQLVerb === 'INSERT' && req(byName.create_account_webhook) === 'events,url' &&
-  byName.create_group_webhook?.SQLVerb === 'INSERT' && req(byName.create_group_webhook) === 'events,group_id,url' && byName.test?.SQLVerb === 'EXEC', JSON.stringify(raw.rows));
+check('webhooks: create_account_webhook (body events, url) and create_group_webhook (+ group_id) are both INSERT; test EXEC',
+  byName.create_account_webhook?.SQLVerb === 'INSERT' && req(byName.create_account_webhook) === 'data__events,data__url' &&
+  byName.create_group_webhook?.SQLVerb === 'INSERT' && req(byName.create_group_webhook) === 'data__events,data__url,group_id' && byName.test?.SQLVerb === 'EXEC', JSON.stringify(raw.rows));
 
 ({ byName, raw } = await methodsOf('fivetran.teams.group_memberships'));
-check('teams.group_memberships: list (team_id), get (group_id, team_id), create (id, role, team_id), update, delete',
-  req(byName.list) === 'team_id' && req(byName.get) === 'group_id,team_id' && req(byName.create) === 'id,role,team_id' && byName.update?.SQLVerb === 'UPDATE' && byName.delete?.SQLVerb === 'DELETE', JSON.stringify(raw.rows));
+check('teams.group_memberships: list (team_id), get (group_id, team_id), create (body id, role; team_id), update, delete',
+  req(byName.list) === 'team_id' && req(byName.get) === 'group_id,team_id' && req(byName.create) === 'data__id,data__role,team_id' && byName.update?.SQLVerb === 'UPDATE' && byName.delete?.SQLVerb === 'DELETE', JSON.stringify(raw.rows));
 
 ({ byName, raw } = await methodsOf('fivetran.external_secrets_managers.entities'));
 check('entities: list (no required params) and list_by_esm (esm_id) are both SELECT', byName.list?.SQLVerb === 'SELECT' && req(byName.list) === '' && byName.list_by_esm?.SQLVerb === 'SELECT' && req(byName.list_by_esm) === 'esm_id', JSON.stringify(raw.rows));
@@ -180,7 +185,7 @@ check('connector_sdk.packages: list / get / delete only (multipart upload and bi
 check('system_keys: CRUD plus rotate EXEC', ['list', 'get', 'create', 'update', 'delete'].every((m) => byName[m]) && byName.rotate?.SQLVerb === 'EXEC' && req(byName.rotate) === 'key_id', JSON.stringify(raw.rows));
 
 ({ byName, raw } = await methodsOf('fivetran.hybrid_deployment.hvr_hubs'));
-check('hvr_hubs.register requires fingerprint and hub_server_url (the required name corrected from hubServerUrl)', byName.register?.SQLVerb === 'EXEC' && req(byName.register) === 'fingerprint,hub_server_url', JSON.stringify(raw.rows));
+check('hvr_hubs.register requires body fields fingerprint and hub_server_url (the required name corrected from hubServerUrl)', byName.register?.SQLVerb === 'EXEC' && req(byName.register) === 'data__fingerprint,data__hub_server_url', JSON.stringify(raw.rows));
 
 // ---- DESCRIBE EXTENDED on representative resources
 const describe = async (fqrn) => (await runSql(`DESCRIBE EXTENDED ${fqrn}`)).rows.map((c) => c.name);

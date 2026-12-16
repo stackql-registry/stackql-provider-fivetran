@@ -90,12 +90,15 @@ export function rulePath(pathKey) {
 // Path parameter names at the SQL surface. Path parameter names never reach
 // the wire (only their values do), so renaming them is safe. The vendor
 // names them in camelCase (connectionId, groupId) with a few exceptions
-// (package_id); all are presented in snake_case. Three names are also
+// (package_id); all are presented in snake_case. Three names were also
 // unified so one entity has one key everywhere:
 //   DELETE /v1/users/{id}                      id     -> user_id
 //   GET .../schemas/{schema}/tables/{table}/columns
 //                                              schema -> schema_name
 //                                              table  -> table_name
+// Since the 2026-12-16 refresh the vendor names them {userId}, {schemaName}
+// and {tableName}, which snake-case to the same keys, so the overrides
+// match nothing; they stay so a revert upstream keeps the surface stable.
 const PATH_PARAM_OVERRIDES = [
   { re: /^\/v1\/users\/\{id\}$/, from: 'id', to: 'user_id' },
   { re: /\/schemas\/\{schema\}\/tables\/\{table\}\/columns$/, from: 'schema', to: 'schema_name' },

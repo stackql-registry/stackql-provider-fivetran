@@ -12,7 +12,7 @@ The provider is a type 1 (DIRECT) build from the vendor's published OpenAPI docu
 
 Fivetran serves one unversioned OpenAPI document at `https://fivetran.com/assets-docs/openapi/file_v1.json`. `bin/fetch-spec.sh` downloads it, applies the deterministic fixes in `provider-dev/scripts/record_spec_pin.mjs` (counted in the pin), validates with `@apidevtools/swagger-parser`, and pins (URL, date, hash) in `provider-dev/config/spec_pin.json`. The snapshot in `provider-dev/downloaded/` is committed, pretty-printed. The weekly drift job opens an issue; refreshes are reviewed diffs (`make refresh-spec`), never silent regenerations. A spec defect gets a new fix class in `record_spec_pin.mjs`, not a hand edit.
 
-The biggest fix is the discriminator collapse: about 2,800 of the 2,989 upstream schemas are per-connector variants that no operation references directly. They are dropped and `config` / `auth` are presented as JSON objects (NOTES.md finding 1).
+The biggest fix is the discriminator collapse: about 2,900 of the 3,028 upstream schemas are per-connector variants that no operation references directly. They are dropped and `config` / `auth` are presented as JSON objects (NOTES.md finding 1).
 
 ## Design decisions (settled - see NOTES.md for the evidence)
 
@@ -23,7 +23,7 @@ The biggest fix is the discriminator collapse: about 2,800 of the 2,989 upstream
 - **Object keys everywhere**: `$.data.items` on collections, `$.data` on single reads and on every write that returns the entity - so `INSERT ... RETURNING` and `UPDATE ... RETURNING` work (finding 3).
 - **snake_case surface**: path parameters renamed at the split (`connectionId` -> `connection_id`, and `id` / `schema` / `table` unified to `user_id` / `schema_name` / `table_name`); `snake_case_aliases: true` on the provider plus `request.nativeCasing: camel` on the one method with a camelCase query parameter (finding 8).
 - **Naive request body translation on every method with a body.** No DELETE carries a body.
-- **Lifecycle actions are EXEC methods on the resource they act on**; 2 of 45 resources are non-selectable (finding 12).
+- **Lifecycle actions are EXEC methods on the resource they act on**; 2 of 48 resources are non-selectable (finding 12).
 - **PATCH is UPDATE.** UPDATE values are sent as strings and the API coerces them (finding 10).
 - **Skip codes** (3 operations): `multipart_package_upload`, `binary_package_download`.
 

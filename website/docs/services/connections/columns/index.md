@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the columns resource in the fivetran connections service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -52,7 +52,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="columns" /></td>
     <td><code>object</code></td>
-    <td>The set of columns within your table schema config. Each key is the column name as stored in the connection schema config. Column names are case-sensitive; an incorrect case results in an HTTP 404 error. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync. (title: Columns)</td>
+    <td>The set of columns within your table schema config. Each key is the column name as stored in the connection schema config, not `name_in_destination`. Column names are case-sensitive. In a request body, a key that matches no existing column is saved as a new column config and the request still succeeds. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync. (title: Columns)</td>
 </tr>
 </tbody>
 </table>
@@ -79,7 +79,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a>, <a href="#parameter-schema_name"><code>schema_name</code></a>, <a href="#parameter-table_name"><code>table_name</code></a></td>
     <td></td>
-    <td>Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a 'Connected' state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;</td>
+    <td>Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;</td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
@@ -114,7 +114,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-column_name">
     <td><CopyableCode code="column_name" /></td>
     <td><code>string</code></td>
-    <td>The column name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
+    <td>The column name as stored in the connection schema config: the key under `columns` in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) or Retrieve Source Table Columns Config response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
 </tr>
 <tr id="parameter-connection_id">
     <td><CopyableCode code="connection_id" /></td>
@@ -124,12 +124,12 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-schema_name">
     <td><CopyableCode code="schema_name" /></td>
     <td><code>string</code></td>
-    <td>The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
+    <td>The schema name as stored in the connection schema config: the key under `schemas` in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
 </tr>
 <tr id="parameter-table_name">
     <td><CopyableCode code="table_name" /></td>
     <td><code>string</code></td>
-    <td>The table name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
+    <td>The table name as stored in the connection schema config: the key under `tables` in the &#91;Retrieve Connection Schema Config&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.</td>
 </tr>
 </tbody>
 </table>
@@ -144,7 +144,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="get">
 
-Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a 'Connected' state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;
+Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;
 
 ```sql
 SELECT

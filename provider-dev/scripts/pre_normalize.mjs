@@ -24,6 +24,18 @@
 //    examples are placeholder strings ("connection_id") that read as
 //    defaults in generated docs.
 //
+// 4. Free-form JSON objects in request bodies stay objects. A request body
+//    property declared as an object with no structure (`type: object`
+//    alone, or a $ref / single allOf to one such as JsonNode) is rewritten
+//    by the provider-utils normalize pass to `type: string` (an opaque JSON
+//    column). The stackql engine (omnisdk, stackql >= 1.0) decodes a
+//    JSON-shaped string value into an object only where the schema
+//    requires an object, so such a property would reach the wire as a
+//    JSON string (`"state": "{\"cursor\": ...}"`). The property is declared
+//    inline as `type: object, additionalProperties: true` - the same
+//    meaning in OpenAPI, and normalize leaves it an object. Response
+//    schemas are not touched. NOTES.md finding 10.
+//
 // Usage: node provider-dev/scripts/pre_normalize.mjs [--dry-run]
 
 import fs from 'fs';
@@ -43,8 +55,18 @@ if (files.length === 0) {
 }
 
 const errors = [];
-const stats = { operations_checked: 0, body_operations_checked: 0, path_param_examples_removed: 0 };
+const stats = { operations_checked: 0, body_operations_checked: 0, path_param_examples_removed: 0, body_freeform_objects_declared: 0 };
 const pending = [];
+
+// 4. an object schema with no declared structure, directly or through a
+// $ref or a single-member allOf (the keys normalize treats as structure)
+const STRUCTURE_KEYS = ['properties', 'additionalProperties', 'patternProperties', 'allOf', 'oneOf', 'anyOf', '$ref'];
+function isFreeformObject(node, resolve, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 10) return false;
+  if (node.$ref) return isFreeformObject(resolve(node), resolve, depth + 1);
+  if (Array.isArray(node.allOf) && node.allOf.length === 1 && !node.type && !node.properties) return isFreeformObject(node.allOf[0], resolve, depth + 1);
+  return node.type === 'object' && !STRUCTURE_KEYS.some((k) => k in node);
+}
 
 for (const f of files) {
   const fp = path.join(sourceDir, f);
@@ -89,6 +111,17 @@ for (const f of files) {
         const schema = resolve(media.schema);
         for (const prop of Object.keys(schema?.properties || {})) {
           if (paramNames.has(prop)) errors.push(`${f}: ${verb.toUpperCase()} ${pathKey} body property ${prop} collides with a path/query parameter of the same name`);
+          // 4. free-form objects stay objects
+          const propSchema = schema.properties[prop];
+          if (isFreeformObject(propSchema, resolve)) {
+            const declared = { type: 'object', additionalProperties: true };
+            const description = propSchema.description ?? resolve(propSchema)?.description;
+            if (description) declared.description = description;
+            if ('example' in propSchema) declared.example = propSchema.example;
+            schema.properties[prop] = declared;
+            stats.body_freeform_objects_declared++;
+            touched = true;
+          }
         }
       }
     }

@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the transformations resource in the fivetran transformations service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -68,12 +68,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="last_ended_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The timestamp when the transformation was ended last time (example: 2024-01-02T00:00:00.000001Z)</td>
+    <td>The timestamp when the transformation was ended last time (example: 2024-01-02T00:00:00.000001Z, x-terraform-ignore: run timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="last_started_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The timestamp when the transformation was started last time (example: 2024-01-02T00:00:00.000001Z)</td>
+    <td>The timestamp when the transformation was started last time (example: 2024-01-02T00:00:00.000001Z, x-terraform-ignore: run timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="output_model_names" /></td>
@@ -93,7 +93,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="status" /></td>
     <td><code>string</code></td>
-    <td>The status of transformation (NEW, SCHEDULING, RUNNING, TERMINATING, SUCCEEDED, FAILED, BLOCKED, CANCELED, PARTIALLY_SUCCEEDED) (example: RUNNING)</td>
+    <td>The status of transformation (NEW, SCHEDULING, RUNNING, TERMINATING, SUCCEEDED, FAILED, BLOCKED, CANCELED, PARTIALLY_SUCCEEDED, RESCHEDULED) (example: RUNNING)</td>
 </tr>
 <tr>
     <td><CopyableCode code="transformation_config" /></td>
@@ -137,12 +137,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="last_ended_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The timestamp when the transformation was ended last time (example: 2024-01-02T00:00:00.000001Z)</td>
+    <td>The timestamp when the transformation was ended last time (example: 2024-01-02T00:00:00.000001Z, x-terraform-ignore: run timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="last_started_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The timestamp when the transformation was started last time (example: 2024-01-02T00:00:00.000001Z)</td>
+    <td>The timestamp when the transformation was started last time (example: 2024-01-02T00:00:00.000001Z, x-terraform-ignore: run timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="output_model_names" /></td>
@@ -162,7 +162,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="status" /></td>
     <td><code>string</code></td>
-    <td>The status of transformation (NEW, SCHEDULING, RUNNING, TERMINATING, SUCCEEDED, FAILED, BLOCKED, CANCELED, PARTIALLY_SUCCEEDED) (example: RUNNING)</td>
+    <td>The status of transformation (NEW, SCHEDULING, RUNNING, TERMINATING, SUCCEEDED, FAILED, BLOCKED, CANCELED, PARTIALLY_SUCCEEDED, RESCHEDULED) (example: RUNNING)</td>
 </tr>
 <tr>
     <td><CopyableCode code="transformation_config" /></td>
@@ -213,14 +213,14 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td></td>
     <td></td>
-    <td>Creates a new transformation.</td>
+    <td>Creates a new transformation. For Quickstart transformations, `transformation_config.schema_name` sets the base name of the destination schemas. Omit it to use the default name. A name that another Quickstart transformation already uses in the destination returns `409 Conflict`.</td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
     <td><CopyableCode code="update" /></td>
     <td><a href="#parameter-transformation_id"><code>transformation_id</code></a></td>
     <td></td>
-    <td>Updates the transformation if a valid identifier is provided.</td>
+    <td>Updates the transformation if a valid identifier is provided. For Quickstart transformations, `transformation_config.configurable_variables` replaces all existing variable values and flags all models for a full refresh on the next run. To clear all variable values, pass an empty object `&#123;&#125;`. `null` is not accepted. Omit the field to leave the variables unchanged. `transformation_config.schema_name` changes the base name of the destination schemas used from the next run and flags all models for a full refresh. It does not rename or remove the existing schemas in the destination. Sending the current name is not a change. Omit the field to keep the current name.</td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
@@ -369,7 +369,7 @@ AND type = '{{ type }}'
 >
 <TabItem value="create">
 
-Creates a new transformation.
+Creates a new transformation. For Quickstart transformations, `transformation_config.schema_name` sets the base name of the destination schemas. Omit it to use the default name. A name that another Quickstart transformation already uses in the destination returns `409 Conflict`.
 
 ```sql
 INSERT INTO fivetran.transformations.transformations (
@@ -438,6 +438,7 @@ type
           - "{{ excluded_models }}"
         configurable_variables: "{{ configurable_variables }}"
         group_id: "{{ group_id }}"
+        schema_name: "{{ schema_name }}"
 `}</CodeBlock>
 
 </TabItem>
@@ -454,7 +455,7 @@ type
 >
 <TabItem value="update">
 
-Updates the transformation if a valid identifier is provided.
+Updates the transformation if a valid identifier is provided. For Quickstart transformations, `transformation_config.configurable_variables` replaces all existing variable values and flags all models for a full refresh on the next run. To clear all variable values, pass an empty object `&#123;&#125;`. `null` is not accepted. Omit the field to leave the variables unchanged. `transformation_config.schema_name` changes the base name of the destination schemas used from the next run and flags all models for a full refresh. It does not rename or remove the existing schemas in the destination. Sending the current name is not a change. Omit the field to keep the current name.
 
 ```sql
 UPDATE fivetran.transformations.transformations
