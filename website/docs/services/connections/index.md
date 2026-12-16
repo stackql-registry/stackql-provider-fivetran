@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage fivetran connections resources using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -18,7 +18,7 @@ connections service documentation.
 
 :::info[Service Summary]
 
-total resources: __7__  
+total resources: __8__  
 
 :::
 
@@ -27,10 +27,11 @@ total resources: __7__
 <div class="providerDocColumn">
 <a href="/services/connections/columns/">columns</a><br />
 <a href="/services/connections/connections/">connections</a><br />
-<a href="/services/connections/move_jobs/">move_jobs</a><br />
-<a href="/services/connections/schema_configs/">schema_configs</a>
+<a href="/services/connections/errors/">errors</a><br />
+<a href="/services/connections/move_jobs/">move_jobs</a>
 </div>
 <div class="providerDocColumn">
+<a href="/services/connections/schema_configs/">schema_configs</a><br />
 <a href="/services/connections/states/">states</a><br />
 <a href="/services/connections/sync_history/">sync_history</a><br />
 <a href="/services/connections/warnings/">warnings</a>

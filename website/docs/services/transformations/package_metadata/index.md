@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the package_metadata resource in the fivetran transformations service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---

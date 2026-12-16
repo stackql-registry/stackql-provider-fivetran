@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the users resource in the fivetran groups service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -67,7 +67,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="active" /></td>
     <td><code>boolean</code></td>
-    <td>The field indicates if the user is an active Fivetran account user.</td>
+    <td>The field indicates if the user is an active Fivetran account user. (x-terraform-ignore: set through SCIM provisioning, not the REST API)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -82,7 +82,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="has_api_key" /></td>
     <td><code>boolean</code></td>
-    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`.</td>
+    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`. (x-terraform-ignore: reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="invited" /></td>
@@ -112,7 +112,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="user_type" /></td>
     <td><code>string</code></td>
-    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT)</td>
+    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT, x-terraform-ignore: user_type is not a public input yet (hidden on create); review for inclusion when it is)</td>
 </tr>
 <tr>
     <td><CopyableCode code="verified" /></td>

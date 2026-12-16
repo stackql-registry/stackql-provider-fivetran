@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the connections resource in the fivetran groups service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -80,11 +80,6 @@ The following fields are returned by `SELECT` queries:
     <td></td>
 </tr>
 <tr>
-    <td><CopyableCode code="config" /></td>
-    <td><code>object</code></td>
-    <td>The connection setup configuration.</td>
-</tr>
-<tr>
     <td><CopyableCode code="connect_card" /></td>
     <td><code>object</code></td>
     <td></td>
@@ -92,12 +87,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="connect_card_config" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>The &#91;Connect Card&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. `redirect_uri` controls where users land after completing setup.</td>
 </tr>
 <tr>
     <td><CopyableCode code="connected_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who has created the connection in your account. (example: user_id)</td>
+    <td>The unique identifier of the user who most recently set up or edited the connection. Shown as **Last edited by** on the connection's Settings page in the Fivetran dashboard. (example: user_id)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -105,9 +100,19 @@ The following fields are returned by `SELECT` queries:
     <td>The timestamp of when the group was created in your account. (example: 2024-12-01T15:43:29.013729Z)</td>
 </tr>
 <tr>
+    <td><CopyableCode code="created_by" /></td>
+    <td><code>string</code></td>
+    <td>The unique identifier of the user who originally created the connection. Shown as **First connected by** on the connection's Settings page in the Fivetran dashboard. Unlike `connected_by`, this value doesn't change when the connection is edited. `null` if the creating user is unknown. (example: user_id)</td>
+</tr>
+<tr>
     <td><CopyableCode code="daily_sync_time" /></td>
     <td><code>string</code></td>
     <td>The optional parameter that defines the sync start time when the sync frequency is already set or being set by the current request to 1440. It can be specified in one hour increments starting from 00:00 to 23:00. If not specified, we will use the baseline sync start time. This parameter has no effect on the 0 to 60 minutes offset used to determine the actual sync start time. (example: 14:00)</td>
+</tr>
+<tr>
+    <td><CopyableCode code="data_checks" /></td>
+    <td><code>boolean</code></td>
+    <td></td>
 </tr>
 <tr>
     <td><CopyableCode code="data_delay_sensitivity" /></td>
@@ -122,7 +127,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="destination_configuration" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>Destination-specific configuration for the connection. The accepted fields depend on the destination type. For Snowflake destinations, use `virtual_warehouse` to specify the warehouse used for this connection.</td>
 </tr>
 <tr>
     <td><CopyableCode code="destination_schema_names" /></td>
@@ -265,7 +270,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-schema">
     <td><CopyableCode code="schema" /></td>
     <td><code>string</code></td>
-    <td>The name used both as the connection's name within the Fivetran system and as the source schema's name within your destination.</td>
+    <td>Filter the list by connection name. The value is matched against the `schema` field of each connection in the response of this endpoint, for example `hubspot` or `gsheets.sales`. Without `*`, the match is exact. To match part of the name, use `*` for any sequence of characters: for example, `*sales*` returns connections whose `schema` value contains `sales`. Matching is case-sensitive.</td>
 </tr>
 </tbody>
 </table>
@@ -290,12 +295,13 @@ group_id,
 hybrid_deployment_agent_id,
 private_link_id,
 proxy_agent_id,
-config,
 connect_card,
 connect_card_config,
 connected_by,
 created_at,
+created_by,
 daily_sync_time,
+data_checks,
 data_delay_sensitivity,
 data_delay_threshold,
 destination_configuration,

@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the sync_history resource in the fivetran connections service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -67,7 +67,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="stages" /></td>
     <td><code>object</code></td>
-    <td>The data volume processed in each stage of the sync pipeline.</td>
+    <td>Details of each stage of the sync pipeline. Can include metrics such as data volume, duration, and row count.</td>
 </tr>
 <tr>
     <td><CopyableCode code="start" /></td>

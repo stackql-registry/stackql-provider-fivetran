@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the roles resource in the fivetran account service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -77,7 +77,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="scope" /></td>
     <td><code>array</code></td>
-    <td>Defines the list of resources the role manages (ACCOUNT, DESTINATION, CONNECTOR, TEAM)</td>
+    <td>Defines the list of resources the role manages</td>
 </tr>
 </tbody>
 </table>

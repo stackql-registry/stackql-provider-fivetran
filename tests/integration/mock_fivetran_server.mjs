@@ -322,7 +322,9 @@ function route(state, method, pathname, query, body) {
       const conn = state.connections.get(b);
       if (method === 'POST' && ['sync', 'resync', 'test', 'move', 'connect-card'].includes(c) && !d) {
         state.syncRequests.push({ connection: b, action: c, body });
-        if (c === 'sync') return ok(undefined, `Sync has been successfully triggered for connection with id '${b}'`);
+        // the spec declares data.result on the sync response since the
+        // 2026-12-16 refresh (not observed live: a sync is billable)
+        if (c === 'sync') return ok({ result: 'STARTED' }, `Sync has been successfully triggered for connection with id '${b}'`);
         if (c === 'resync') return ok(undefined, 'Re-sync has been triggered successfully');
         if (c === 'test') return ok({ ...conn, setup_tests: [{ title: 'Validate', status: 'PASSED', message: '', details: null }] }, 'Setup tests were completed');
         if (c === 'move') return ok({ job_id: 'job_mock001', status: 'IN_PROGRESS' }, 'Move has been started');

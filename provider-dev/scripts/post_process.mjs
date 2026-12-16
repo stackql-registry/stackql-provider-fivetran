@@ -63,7 +63,8 @@ for (const f of fs.readdirSync(servicesDir).filter((x) => x.endsWith('.yaml')).s
   // 1. server sanity
   for (const [p, item] of Object.entries(doc.paths || {})) {
     if (item.servers) errors.push(`${f}: path ${p} carries a path-level servers override`);
-    if (!p.startsWith('/v1/') && !p.startsWith('/public/')) errors.push(`${f}: unexpected path root ${p}`);
+    // /v1/..., the public connector metadata and the health probe (/check)
+    if (!p.startsWith('/v1/') && !p.startsWith('/public/') && p !== '/check') errors.push(`${f}: unexpected path root ${p}`);
     counts.paths++;
   }
 

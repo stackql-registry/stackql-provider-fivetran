@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the connections resource in the fivetran connections service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -58,7 +58,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="external_secrets_manager_id" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the &#91;External Secrets Manager&#93;(https:​//fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must &#91;support&#93;(https:​//fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field. (example: esm_id)</td>
+    <td>The unique identifier of the &#91;External Secrets Manager&#93;(https:​//fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must &#91;support&#93;(https:​//fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field. (example: esm_id, x-terraform-ignore: not yet covered by the Terraform provider; review for future inclusion)</td>
 </tr>
 <tr>
     <td><CopyableCode code="group_id" /></td>
@@ -93,12 +93,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="connect_card_config" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>The &#91;Connect Card&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. `redirect_uri` controls where users land after completing setup.</td>
 </tr>
 <tr>
     <td><CopyableCode code="connected_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who created this connection. `null` if the connection was created programmatically without a user context. Use this value with the &#91;Retrieve User Details&#93;(https:​//fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint. (example: priceless_odour)</td>
+    <td>The unique identifier of the user who most recently set up or edited this connection. Shown as **Last edited by** on the connection's Settings page in the Fivetran dashboard. To find the user who originally created the connection, use `created_by`. Use this value with the &#91;Retrieve User Details&#93;(https:​//fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint. (example: priceless_odour)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -106,9 +106,19 @@ The following fields are returned by `SELECT` queries:
     <td>The timestamp of the time the connection was created in your account (example: 2023-12-01T15:43:29.013729Z)</td>
 </tr>
 <tr>
+    <td><CopyableCode code="created_by" /></td>
+    <td><code>string</code></td>
+    <td>The unique identifier of the user who originally created this connection. Shown as **First connected by** on the connection's Settings page in the Fivetran dashboard. Unlike `connected_by`, this value doesn't change when the connection is edited. `null` if the creating user is unknown. Use this value with the &#91;Retrieve User Details&#93;(https:​//fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint. (example: priceless_odour, x-terraform-ignore: Readonly audit field)</td>
+</tr>
+<tr>
     <td><CopyableCode code="daily_sync_time" /></td>
     <td><code>string</code></td>
     <td>The daily sync start time, in `HH:MM` format (UTC), at which the connection syncs. Returned only when `sync_frequency` is `1440` and `daily_sync_time` was explicitly set. `null` otherwise. (example: 14:00)</td>
+</tr>
+<tr>
+    <td><CopyableCode code="data_checks" /></td>
+    <td><code>boolean</code></td>
+    <td>Enables or disables automated data validation (compare) for this connection. When set to `true`, Fivetran compares source and destination data after each sync to detect discrepancies. When set to `false`, validation is skipped. Returned only for connector and destination types that support data validation; absent otherwise. Supported sources: MySQL, Oracle, PostgreSQL, SQL Server, SAP HANA, Snowflake DB. Supported destinations: Snowflake, BigQuery, Redshift, Databricks, PostgreSQL, Managed Data Lake.</td>
 </tr>
 <tr>
     <td><CopyableCode code="data_delay_sensitivity" /></td>
@@ -123,7 +133,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="destination_configuration" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>Destination-specific configuration for the connection. The accepted fields depend on the destination type. For Snowflake destinations, use `virtual_warehouse` to specify the warehouse used for this connection.</td>
 </tr>
 <tr>
     <td><CopyableCode code="destination_schema_names" /></td>
@@ -143,7 +153,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="networking_method" /></td>
     <td><code>string</code></td>
-    <td> (Directly, SshTunnel, PrivateLink, ProxyAgent, UnmanagedProxyAgent, Unknown)</td>
+    <td>The method used to connect to the source. Possible values: `Directly` - a direct connection; `SshTunnel` - connection through an SSH tunnel; `PrivateLink` - connection through a Private Link endpoint; `ProxyAgent` - connection through a Fivetran Proxy Agent. If set, this field takes precedence over `connection_type` in `config`. If omitted on a Create Connection request, `connection_type` in `config` is used instead, defaulting to `Directly`; if omitted on an Update Connection request, the connection's existing method is preserved. `proxy_agent_id` and `private_link_id` must match the resulting effective method. See our &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation. (Directly, SshTunnel, PrivateLink, ProxyAgent, UnmanagedProxyAgent, Unknown) (example: Directly)</td>
 </tr>
 <tr>
     <td><CopyableCode code="pause_after_trial" /></td>
@@ -153,22 +163,22 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="paused" /></td>
     <td><code>boolean</code></td>
-    <td>Specifies whether the connection is paused</td>
+    <td>Specifies whether the connection is paused (x-terraform-ignore: paused is managed separately via fivetran_connection_v2_pause_state, not as a root attribute)</td>
 </tr>
 <tr>
     <td><CopyableCode code="schedule" /></td>
     <td><code>object</code></td>
-    <td>The connection's sync schedule configuration</td>
+    <td>The connection's sync schedule configuration. If set together with `sync_frequency` or `daily_sync_time`, this field takes effect and the other two are ignored; see our &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.</td>
 </tr>
 <tr>
     <td><CopyableCode code="schedule_type" /></td>
     <td><code>string</code></td>
-    <td>The connection schedule configuration type. Supported values: auto, manual (example: auto)</td>
+    <td>Controls whether Fivetran automatically schedules syncs. `auto` - Fivetran schedules syncs based on the `schedule` object. `manual` - automatic scheduling is disabled; syncs run only when triggered via the &#91;Sync Connection&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint. (example: auto)</td>
 </tr>
 <tr>
     <td><CopyableCode code="schema" /></td>
     <td><code>string</code></td>
-    <td>The name used both as the connection's name within the Fivetran system and as the source schema's name within your destination (example: schema.table)</td>
+    <td>The name used both as the connection's name within the Fivetran system and as the source schema's name within your destination (example: schema.table, x-terraform-ignore: schema lives inside the dynamic config object on fivetran_connection_v2, not as a root attribute)</td>
 </tr>
 <tr>
     <td><CopyableCode code="service" /></td>
@@ -183,12 +193,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="setup_tests" /></td>
     <td><code>array</code></td>
-    <td>Setup tests results for this connection</td>
+    <td>Setup tests results for this connection (x-terraform-ignore: setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state)</td>
 </tr>
 <tr>
     <td><CopyableCode code="source_sync_details" /></td>
     <td><code>string</code></td>
-    <td>Read-only, connector-specific sync state. Depending on the connector type, this object may include source scope identifiers such as accounts, profiles, or projects; per-entity cursors or checkpoints; or last-synced timestamps. This field is optional, and its schema varies by connector type. To determine whether a connector exposes this information and inspect its returned fields, use &#91;Retrieve Connection Details&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connections/connection-details). (opaque JSON object)</td>
+    <td>Read-only, connector-specific sync state. Depending on the connector type, this object may include source scope identifiers such as accounts, profiles, or projects; per-entity cursors or checkpoints; or last-synced timestamps. This field is optional, and its schema varies by connector type. (opaque JSON object) (x-terraform-ignore: source_sync_details are source runtime state details, not user-managed connector configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="status" /></td>
@@ -203,7 +213,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="sync_frequency" /></td>
     <td><code>integer (int32)</code></td>
-    <td>The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. (1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440)</td>
+    <td>The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation. (1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440)</td>
 </tr>
 </tbody>
 </table>
@@ -250,11 +260,6 @@ The following fields are returned by `SELECT` queries:
     <td></td>
 </tr>
 <tr>
-    <td><CopyableCode code="config" /></td>
-    <td><code>object</code></td>
-    <td>The connection setup configuration.</td>
-</tr>
-<tr>
     <td><CopyableCode code="connect_card" /></td>
     <td><code>object</code></td>
     <td></td>
@@ -262,12 +267,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="connect_card_config" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>The &#91;Connect Card&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. `redirect_uri` controls where users land after completing setup.</td>
 </tr>
 <tr>
     <td><CopyableCode code="connected_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who has created the connection in your account. (example: user_id)</td>
+    <td>The unique identifier of the user who most recently set up or edited the connection. Shown as **Last edited by** on the connection's Settings page in the Fivetran dashboard. (example: user_id)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -275,9 +280,19 @@ The following fields are returned by `SELECT` queries:
     <td>The timestamp of when the group was created in your account. (example: 2024-12-01T15:43:29.013729Z)</td>
 </tr>
 <tr>
+    <td><CopyableCode code="created_by" /></td>
+    <td><code>string</code></td>
+    <td>The unique identifier of the user who originally created the connection. Shown as **First connected by** on the connection's Settings page in the Fivetran dashboard. Unlike `connected_by`, this value doesn't change when the connection is edited. `null` if the creating user is unknown. (example: user_id)</td>
+</tr>
+<tr>
     <td><CopyableCode code="daily_sync_time" /></td>
     <td><code>string</code></td>
     <td>The optional parameter that defines the sync start time when the sync frequency is already set or being set by the current request to 1440. It can be specified in one hour increments starting from 00:00 to 23:00. If not specified, we will use the baseline sync start time. This parameter has no effect on the 0 to 60 minutes offset used to determine the actual sync start time. (example: 14:00)</td>
+</tr>
+<tr>
+    <td><CopyableCode code="data_checks" /></td>
+    <td><code>boolean</code></td>
+    <td></td>
 </tr>
 <tr>
     <td><CopyableCode code="data_delay_sensitivity" /></td>
@@ -292,7 +307,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="destination_configuration" /></td>
     <td><code>object</code></td>
-    <td></td>
+    <td>Destination-specific configuration for the connection. The accepted fields depend on the destination type. For Snowflake destinations, use `virtual_warehouse` to specify the warehouse used for this connection.</td>
 </tr>
 <tr>
     <td><CopyableCode code="destination_schema_names" /></td>
@@ -405,7 +420,7 @@ The following methods are available for this resource:
     <td><a href="#list"><CopyableCode code="list" /></a></td>
     <td><CopyableCode code="select" /></td>
     <td></td>
-    <td><a href="#parameter-group_id"><code>group_id</code></a>, <a href="#parameter-schema"><code>schema</code></a>, <a href="#parameter-cursor"><code>cursor</code></a>, <a href="#parameter-limit"><code>limit</code></a></td>
+    <td><a href="#parameter-group_id"><code>group_id</code></a>, <a href="#parameter-schema"><code>schema</code></a>, <a href="#parameter-service"><code>service</code></a>, <a href="#parameter-statuses"><code>statuses</code></a>, <a href="#parameter-cursor"><code>cursor</code></a>, <a href="#parameter-limit"><code>limit</code></a></td>
     <td>Returns a list of all accessible connections within your Fivetran account.</td>
 </tr>
 <tr>
@@ -413,14 +428,14 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-group_id"><code>group_id</code></a>, <a href="#parameter-service"><code>service</code></a></td>
     <td></td>
-    <td>Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. &lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.&lt;br /&gt;&gt; IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see &#91;Get Connection Fingerprint Details&#93;(https:​//fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).</td>
+    <td>Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. &lt;br /&gt;&lt;br /&gt;#### Sync schedule precedence&lt;br /&gt;The initial sync schedule is resolved from the request in this order:&lt;br /&gt;1. `schedule` - when present, it takes precedence over `sync_frequency` and `daily_sync_time`.&lt;br /&gt;&lt;br /&gt; 2. `sync_frequency` and `daily_sync_time` - used when `schedule` is absent. `sync_frequency` sets the interval in minutes. To sync once a day at a specific time, set `sync_frequency` to `1440` and `daily_sync_time` to the desired time (defaults to 00:00). `daily_sync_time` is ignored for any other `sync_frequency` value. Any other combination is rejected.&lt;br /&gt;&lt;br /&gt;3. Neither - the default 360-minute frequency applies.&lt;br /&gt;With `schedule_type` set to `manual`, `sync_frequency` and `daily_sync_time` do not schedule syncs, and syncs run only when triggered through the &#91;Sync Connection&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint. Do not combine `schedule_type: manual` with `schedule`.&lt;br /&gt;&gt; IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.&lt;br /&gt;&gt; IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see &#91;Get Connection Fingerprint Details&#93;(https:​//fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).&lt;br /&gt;&gt; IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.</td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
     <td><CopyableCode code="update" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a></td>
     <td></td>
-    <td>Updates connection parameters for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;This endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/&#123;connectionId&#125;/test` endpoint instead.&lt;br /&gt;</td>
+    <td>Updates connection parameters for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;This endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/&#123;connectionId&#125;/test` endpoint instead.&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.&lt;br /&gt;</td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
@@ -448,7 +463,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a></td>
     <td></td>
-    <td>Triggers a full historical sync of a connection or multiple schema tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.</td>
+    <td>Triggers a full historical sync of a connection or the specified tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.</td>
 </tr>
 <tr>
     <td><a href="#sync"><CopyableCode code="sync" /></a></td>
@@ -503,7 +518,17 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-schema">
     <td><CopyableCode code="schema" /></td>
     <td><code>string</code></td>
-    <td>Filter the list to connections whose schema name matches this value. Partial matches are not supported.</td>
+    <td>Filter the list by connection name. The value is matched against the `schema` field of each connection in the response of this endpoint, for example `hubspot` or `gsheets.sales`. Without `*`, the match is exact. To match part of the name, use `*` for any sequence of characters: for example, `*sales*` returns connections whose `schema` value contains `sales`. Matching is case-sensitive.</td>
+</tr>
+<tr id="parameter-service">
+    <td><CopyableCode code="service" /></td>
+    <td><code>string</code></td>
+    <td>Filter the list to connections of this type, matching the `service` field of each connection. Partial matches are not supported.</td>
+</tr>
+<tr id="parameter-statuses">
+    <td><CopyableCode code="statuses" /></td>
+    <td><code>string</code></td>
+    <td>Filter the list to connections in any of these statuses, as shown in the Fivetran dashboard: `active`, `incomplete`, `paused`, `delayed`, `broken` (comma-separated). Statuses can change between requests, so following `next_cursor` can skip or repeat connections.</td>
 </tr>
 </tbody>
 </table>
@@ -534,7 +559,9 @@ connect_card,
 connect_card_config,
 connected_by,
 created_at,
+created_by,
 daily_sync_time,
+data_checks,
 data_delay_sensitivity,
 data_delay_threshold,
 destination_configuration,
@@ -571,12 +598,13 @@ group_id,
 hybrid_deployment_agent_id,
 private_link_id,
 proxy_agent_id,
-config,
 connect_card,
 connect_card_config,
 connected_by,
 created_at,
+created_by,
 daily_sync_time,
+data_checks,
 data_delay_sensitivity,
 data_delay_threshold,
 destination_configuration,
@@ -599,6 +627,8 @@ sync_frequency
 FROM fivetran.connections.connections
 WHERE group_id = '{{ group_id }}'
 AND "schema" = '{{ schema }}'
+AND service = '{{ service }}'
+AND statuses = '{{ statuses }}'
 AND "limit" = '{{ limit }}'
 ;
 ```
@@ -617,7 +647,7 @@ AND "limit" = '{{ limit }}'
 >
 <TabItem value="create">
 
-Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. &lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.&lt;br /&gt;&gt; IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see &#91;Get Connection Fingerprint Details&#93;(https:​//fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).
+Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. &lt;br /&gt;&lt;br /&gt;#### Sync schedule precedence&lt;br /&gt;The initial sync schedule is resolved from the request in this order:&lt;br /&gt;1. `schedule` - when present, it takes precedence over `sync_frequency` and `daily_sync_time`.&lt;br /&gt;&lt;br /&gt; 2. `sync_frequency` and `daily_sync_time` - used when `schedule` is absent. `sync_frequency` sets the interval in minutes. To sync once a day at a specific time, set `sync_frequency` to `1440` and `daily_sync_time` to the desired time (defaults to 00:00). `daily_sync_time` is ignored for any other `sync_frequency` value. Any other combination is rejected.&lt;br /&gt;&lt;br /&gt;3. Neither - the default 360-minute frequency applies.&lt;br /&gt;With `schedule_type` set to `manual`, `sync_frequency` and `daily_sync_time` do not schedule syncs, and syncs run only when triggered through the &#91;Sync Connection&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint. Do not combine `schedule_type: manual` with `schedule`.&lt;br /&gt;&gt; IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.&lt;br /&gt;&gt; IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see &#91;Get Connection Fingerprint Details&#93;(https:​//fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).&lt;br /&gt;&gt; IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.
 
 ```sql
 INSERT INTO fivetran.connections.connections (
@@ -640,7 +670,9 @@ networking_method,
 hybrid_deployment_agent_id,
 destination_configuration,
 destination_schema_names,
+schedule,
 external_secrets_manager_id,
+data_checks,
 auth,
 config,
 external_secrets_keys_config
@@ -665,7 +697,9 @@ SELECT
 '{{ hybrid_deployment_agent_id }}',
 '{{ destination_configuration }}',
 '{{ destination_schema_names }}',
+'{{ schedule }}',
 '{{ external_secrets_manager_id }}',
+{{ data_checks }},
 '{{ auth }}',
 '{{ config }}',
 '{{ external_secrets_keys_config }}'
@@ -681,7 +715,9 @@ connect_card,
 connect_card_config,
 connected_by,
 created_at,
+created_by,
 daily_sync_time,
+data_checks,
 data_delay_sensitivity,
 data_delay_threshold,
 destination_configuration,
@@ -740,7 +776,7 @@ sync_frequency
     - name: sync_frequency
       value: {{ sync_frequency }}
       description: |
-        The connection sync frequency in minutes. \`null\` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule.
+        The connection sync frequency in minutes. \`null\` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the \`schedule\` object, \`schedule\` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.
       valid_values: ['1', '5', '15', '30', '60', '120', '180', '360', '480', '720', '1440']
     - name: data_delay_sensitivity
       value: "{{ data_delay_sensitivity }}"
@@ -758,9 +794,11 @@ sync_frequency
     - name: schedule_type
       value: "{{ schedule_type }}"
       description: |
-        The connection schedule configuration type. Supported values: auto, manual
+        Controls whether Fivetran automatically schedules syncs. \`auto\` - Fivetran schedules syncs based on the \`schedule\` object. \`manual\` - automatic scheduling is disabled; syncs run only when triggered via the [Sync Connection](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint.
       valid_values: ['auto', 'manual']
     - name: connect_card_config
+      description: |
+        The [Connect Card](https://fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. \`redirect_uri\` controls where users land after completing setup.
       value:
         redirect_uri: "{{ redirect_uri }}"
         hide_setup_guide: {{ hide_setup_guide }}
@@ -775,12 +813,16 @@ sync_frequency
         The unique identifier for the self-served private link that is used by the connection
     - name: networking_method
       value: "{{ networking_method }}"
-      valid_values: ['Directly', 'PrivateLink', 'SshTunnel', 'ProxyAgent']
+      description: |
+        The method used to connect to the source. Possible values: \`Directly\` - a direct connection; \`SshTunnel\` - connection through an SSH tunnel; \`PrivateLink\` - connection through a Private Link endpoint; \`ProxyAgent\` - connection through a Fivetran Proxy Agent. If set, this field takes precedence over \`connection_type\` in \`config\`. If omitted on a Create Connection request, \`connection_type\` in \`config\` is used instead, defaulting to \`Directly\`; if omitted on an Update Connection request, the connection's existing method is preserved. \`proxy_agent_id\` and \`private_link_id\` must match the resulting effective method. See our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.
+      valid_values: ['Directly', 'SshTunnel', 'PrivateLink', 'ProxyAgent']
     - name: hybrid_deployment_agent_id
       value: "{{ hybrid_deployment_agent_id }}"
       description: |
         The unique identifier for the hybrid deployment agent within the Fivetran system. If not specified, the agent ID from the destination will be used
     - name: destination_configuration
+      description: |
+        Destination-specific configuration for the connection. The accepted fields depend on the destination type. For Snowflake destinations, use \`virtual_warehouse\` to specify the warehouse used for this connection.
       value:
         virtual_warehouse: "{{ virtual_warehouse }}"
     - name: destination_schema_names
@@ -789,10 +831,25 @@ sync_frequency
         Defines how you want the schema names to appear in your destination. <br /> The available values are:  <br /> - FIVETRAN_NAMING - Use Fivetran naming conventions to simplify and standardize the schema, table and column names in the destination. <br /> - SOURCE_NAMING - Preserve source schema table and column names in the destination. <br /> You can modify your selection only before the initial sync. Learn more in [our documentation](https://fivetran.com/docs/core-concepts#namingconventions) <br />
         > IMPORTANT: This field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.
       valid_values: ['FIVETRAN_NAMING', 'SOURCE_NAMING']
+    - name: schedule
+      description: |
+        The connection's sync schedule configuration. When set, it takes precedence over \`sync_frequency\` and \`daily_sync_time\`. Supports \`INTERVAL\`, \`TIME_OF_DAY\`, and \`CRON\` schedule types. See the schedule precedence notes in the endpoint description.
+      value:
+        cron: "{{ cron }}"
+        interval: {{ interval }}
+        schedule_type: "{{ schedule_type }}"
+        days_of_week:
+          - "{{ days_of_week }}"
+        time_of_day: "{{ time_of_day }}"
+        time_zone: "{{ time_zone }}"
     - name: external_secrets_manager_id
       value: "{{ external_secrets_manager_id }}"
       description: |
         The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field.
+    - name: data_checks
+      value: {{ data_checks }}
+      description: |
+        Enables or disables automated data validation (compare) for this connection. When set to \`true\`, Fivetran compares source and destination data after each sync to detect discrepancies. When set to \`false\`, validation is skipped. Returned only for connector and destination types that support data validation; absent otherwise. Supported sources: MySQL, Oracle, PostgreSQL, SQL Server, SAP HANA, Snowflake DB. Supported destinations: Snowflake, BigQuery, Redshift, Databricks, PostgreSQL, Managed Data Lake.
     - name: auth
       value: "{{ auth }}"
       description: |
@@ -821,7 +878,7 @@ sync_frequency
 >
 <TabItem value="update">
 
-Updates connection parameters for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;This endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/&#123;connectionId&#125;/test` endpoint instead.&lt;br /&gt;
+Updates connection parameters for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;This endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/&#123;connectionId&#125;/test` endpoint instead.&lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.&lt;br /&gt;
 
 ```sql
 UPDATE fivetran.connections.connections
@@ -829,6 +886,7 @@ SET
 config = '{{ config }}',
 auth = '{{ auth }}',
 paused = {{ paused }},
+schedule = '{{ schedule }}',
 trust_certificates = {{ trust_certificates }},
 trust_fingerprints = {{ trust_fingerprints }},
 sync_frequency = {{ sync_frequency }},
@@ -846,7 +904,9 @@ proxy_agent_id = '{{ proxy_agent_id }}',
 private_link_id = '{{ private_link_id }}',
 destination_configuration = '{{ destination_configuration }}',
 external_secrets_manager_id = '{{ external_secrets_manager_id }}',
-external_secrets_keys_config = '{{ external_secrets_keys_config }}'
+external_secrets_keys_config = '{{ external_secrets_keys_config }}',
+data_checks = {{ data_checks }},
+destination_schema_names = '{{ destination_schema_names }}'
 WHERE 
 connection_id = '{{ connection_id }}' --required
 RETURNING
@@ -861,7 +921,9 @@ connect_card,
 connect_card_config,
 connected_by,
 created_at,
+created_by,
 daily_sync_time,
+data_checks,
 data_delay_sensitivity,
 data_delay_threshold,
 destination_configuration,
@@ -953,7 +1015,7 @@ EXEC fivetran.connections.connections.move
 </TabItem>
 <TabItem value="resync">
 
-Triggers a full historical sync of a connection or multiple schema tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.
+Triggers a full historical sync of a connection or the specified tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.
 
 ```sql
 EXEC fivetran.connections.connections.resync 

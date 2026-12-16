@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the move_jobs resource in the fivetran connections service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -92,7 +92,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="status" /></td>
     <td><code>string</code></td>
-    <td>The current status of the move job. Possible values: PENDING, IN_PROGRESS, SUCCESS, FAILED. (PENDING, IN_PROGRESS, SUCCESS, FAILED) (example: IN_PROGRESS)</td>
+    <td>The current status of the move job. Possible values: PENDING, IN_PROGRESS, SUCCESS, FAILED. (PENDING, IN_PROGRESS, SUCCESS, FAILED, ROLLBACK_PENDING, ROLLBACK_IN_PROGRESS, ROLLBACK_SUCCESS, ROLLBACK_FAILED) (example: IN_PROGRESS)</td>
 </tr>
 </tbody>
 </table>
