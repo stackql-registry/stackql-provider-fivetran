@@ -14,8 +14,9 @@ keywords:
   - cloud inventory
 description: Query, provision and manage Fivetran groups, destinations, connections, schema configuration, transformations, users, teams, roles and webhooks using SQL
 custom_edit_url: null
-image: /img/stackql-featured-image.png
+image: /img/stackql-fivetran-provider-featured-image.png
 id: 'provider-intro'
+softwareApplication: true
 ---
 
 import CopyableCode from '@site/src/components/CopyableCode/CopyableCode';
