@@ -122,7 +122,7 @@ From stackql v1.0 the execution engine is omnisdk (it replaced any-sdk). Checked
 
 - A JSON-shaped string is decoded into an object or array only where the schema requires that shape (documented in omnisdk's developer guide). On v0.12.718 it was decoded whatever the declared type. The provider-utils normalize pass rewrites a structure-less object (`type: object` alone, or a reference to one such as the vendor's `JsonNode`) to `type: string`, so on v1.x such a body attribute went out as a JSON string: the integration suite caught `UPDATE ... SET state = '{"cursor": ...}'` sending `"state": "{\"cursor\": ...}"`. Nine request body attributes were affected (`config`, `auth` and `external_secrets_keys_config` on the connection update, `config` on the destination update, the account log service create and the log service update, the secrets manager create and update, and `state`). `pre_normalize.mjs` (step 4) now declares them `type: object, additionalProperties: true` before normalize, which leaves them objects; all nine travel as JSON objects again (proven on the mock for `state` and the connection `config`).
 - `SHOW METHODS` lists a required body attribute with a `data__` prefix (`data__group_id, data__service` on `connections.create`); path and query parameters keep their plain names. INSERT and EXEC still take the plain names. `tests/offline_validation.mjs` asserts the prefixed form.
-- `WHERE group_id = ...` on `hybrid_deployment.agents` no longer reaches the wire as `groupId` (finding 8); the predicate is applied to the rows after an unfiltered read, so the rows are right but every page is read. `WHERE groupId = ...` still travels. This is an engine regression, reported with the refresh; the integration check for it is left failing.
+- On v1.2.1028 `WHERE group_id = ...` on `hybrid_deployment.agents` did not reach the wire as `groupId` (finding 8); the predicate was applied to the rows after an unfiltered read, so the rows were right but every page was read. Fixed in omnisdk (#88); the integration check passes on a build of stackql main at 796cd6f (omnisdk v0.1.16-beta20) plus stackql PR #1005 (2026-12-20). CI needs the first stackql release after v1.2.1028.
 
 ## 11. List rows are summaries on five resources
 
@@ -200,7 +200,7 @@ Schemas (7 added, 3 removed, 55 changed):
 - Enum corrections: `sync_frequency` values are integers (were strings on an integer property); move job status gains four `ROLLBACK_*` values; the role `scope` enum moved onto the array items.
 - A vendor extension, `x-terraform-ignore`, is on 44 properties. It is carried into the generated documents and has no effect on stackql.
 
-Engine: CI installs the latest stackql (v1.2.1028), whose engine is omnisdk. Its effects are in finding 10: the `data__` prefix in `SHOW METHODS` (offline expectations updated), free-form request body objects (fixed in `pre_normalize.mjs`), and the `group_id` -> `groupId` pushdown regression on `hybrid_deployment.agents` (reported, check left failing).
+Engine: CI installs the latest stackql (v1.2.1028), whose engine is omnisdk. Its effects are in finding 10: the `data__` prefix in `SHOW METHODS` (offline expectations updated), free-form request body objects (fixed in `pre_normalize.mjs`), and the `group_id` -> `groupId` pushdown on `hybrid_deployment.agents` (broken on v1.2.1028, fixed upstream).
 
 ## Testing requirements
 
