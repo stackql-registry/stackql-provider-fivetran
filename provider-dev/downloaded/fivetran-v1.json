@@ -18,14 +18,55 @@
   "tags": [
     {
       "name": "updated",
-      "description": "2026-09-26T06:30:34.679Z"
+      "description": "2026-12-16T08:42:07.304Z"
     },
     {
       "name": "hash",
-      "description": "d80d061ddce072e95ca1ad3f853126ae28a4ce3228c05bcdd026377e53c18437"
+      "description": "c4fdc229eb14ffd7e2cc04efc0ec36d7bb72b5b61ebe11ef96261078037650f0"
     }
   ],
   "paths": {
+    "/check": {
+      "get": {
+        "tags": [
+          "Public Endpoints"
+        ],
+        "summary": "Check API Health",
+        "description": "Returns the health status of the Fivetran API. This endpoint does not require authentication.",
+        "operationId": "health_check",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Operation performed successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HealthCheckResponse"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/public/connector-types": {
       "get": {
         "tags": [
@@ -184,13 +225,35 @@
           {
             "name": "schema",
             "in": "query",
-            "description": "Filter the list to connections whose schema name matches this value. Partial matches are not supported.",
+            "description": "Filter the list by connection name. The value is matched against the `schema` field of each connection in the response of this endpoint, for example `hubspot` or `gsheets.sales`. Without `*`, the match is exact. To match part of the name, use `*` for any sequence of characters: for example, `*sales*` returns connections whose `schema` value contains `sales`. Matching is case-sensitive.",
             "required": false,
             "schema": {
               "type": "string",
               "example": "schema"
             },
             "example": "schema"
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "description": "Filter the list to connections of this type, matching the `service` field of each connection. Partial matches are not supported.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "google_ads"
+            },
+            "example": "google_ads"
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "description": "Filter the list to connections in any of these statuses, as shown in the Fivetran dashboard: `active`, `incomplete`, `paused`, `delayed`, `broken` (comma-separated). Statuses can change between requests, so following `next_cursor` can skip or repeat connections.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "incomplete,broken"
+            },
+            "example": "incomplete,broken"
           },
           {
             "name": "cursor",
@@ -261,6 +324,39 @@
               }
             }
           },
+          "400": {
+            "description": "Bad request error. Returned when `cursor` is invalid, `limit` is not greater than 0, or `statuses` is empty, has an empty entry, or contains an unknown status.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "invalid_cursor": {
+                    "value": {
+                      "code": "InvalidInput",
+                      "message": "Invalid cursor provided"
+                    }
+                  },
+                  "invalid_limit": {
+                    "value": {
+                      "code": "InvalidInput",
+                      "message": "Limit must be greater than 0"
+                    }
+                  },
+                  "empty_status": {
+                    "value": {
+                      "code": "InvalidInput",
+                      "message": "Empty status in 'active,'. Use a comma-separated list of: active, incomplete, paused, delayed, broken"
+                    }
+                  },
+                  "invalid_status": {
+                    "value": {
+                      "code": "InvalidInput",
+                      "message": "Invalid status 'unknown'. Use a comma-separated list of: active, incomplete, paused, delayed, broken"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized error"
           },
@@ -277,7 +373,7 @@
           "Connection Management"
         ],
         "summary": "Create a Connection",
-        "description": "Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. <br />\n> IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.\n> IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see [Get Connection Fingerprint Details](https://fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).",
+        "description": "Creates a new connection within a specified group in your Fivetran account. Runs setup tests and returns testing results. <br />\n#### Sync schedule precedence\nThe initial sync schedule is resolved from the request in this order:\n1. `schedule` - when present, it takes precedence over `sync_frequency` and `daily_sync_time`.\n\n 2. `sync_frequency` and `daily_sync_time` - used when `schedule` is absent. `sync_frequency` sets the interval in minutes. To sync once a day at a specific time, set `sync_frequency` to `1440` and `daily_sync_time` to the desired time (defaults to 00:00). `daily_sync_time` is ignored for any other `sync_frequency` value. Any other combination is rejected.\n\n3. Neither - the default 360-minute frequency applies.\nWith `schedule_type` set to `manual`, `sync_frequency` and `daily_sync_time` do not schedule syncs, and syncs run only when triggered through the [Sync Connection](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint. Do not combine `schedule_type: manual` with `schedule`.\n> IMPORTANT: The `destination_schema_names` field will soon become a required field. Make sure to include it in your API requests when creating new connections to prevent future disruptions.\n> IMPORTANT: If you want to get the fingerprint details, do not set `trust_fingerprints` to `true` when you create a connection with our REST API. We can only provide the fingerprint details through the failed SSH Tunnel Connection setup test. For a full walkthrough, see [Get Connection Fingerprint Details](https://fivetran.com/docs/rest-api/tutorials/get-connection-fingerprint-details).\n> IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
         "operationId": "create_connection",
         "requestBody": {
           "content": {
@@ -458,7 +554,7 @@
           "Connection Management"
         ],
         "summary": "Update a Connection",
-        "description": "Updates connection parameters for an existing connection within your Fivetran account.\n\nThis endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).\n\n> IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/{connectionId}/test` endpoint instead.\n",
+        "description": "Updates connection parameters for an existing connection within your Fivetran account.\n\nThis endpoint requires at least one persistent configuration parameter to be specified (e.g., `sync_frequency`, `paused`, `config`, `auth`, `daily_sync_time`, `schema_status`).\n\n> IMPORTANT: Parameters like `trust_certificates`, `trust_fingerprints`, and `run_setup_tests` are test-control parameters that affect only the behavior of setup tests during the update and do not persist in the connection configuration; they cannot be used on their own. If you want to run setup tests without making configuration changes, use the POST `/v1/connections/{connectionId}/test` endpoint instead.\n\n> IMPORTANT: The sync schedule fields (`sync_frequency`, `daily_sync_time`, `schedule_type`, `schedule`) and the networking fields (`networking_method`, `proxy_agent_id`, `private_link_id`, `connection_type` in `config`) are each resolved as a group rather than field by field. See [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.\n",
         "operationId": "modify_connection",
         "parameters": [
           {
@@ -510,6 +606,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request error. For example, `Field 'destination_schema_names' can be modified only before the initial sync.`"
           },
           "404": {
             "description": "Not found error"
@@ -880,6 +979,187 @@
           },
           "415": {
             "description": "Unsupported media type"
+          }
+        }
+      }
+    },
+    "/v1/connections/{connectionId}/dismiss-warnings": {
+      "post": {
+        "tags": [
+          "Connection Management"
+        ],
+        "summary": "Dismiss Connection Warnings",
+        "description": "Dismisses active warnings for a connection. If `warning_types` is provided, only the provided types are dismissed.\nIf `warning_types` is omitted or empty, all active warnings for the connection are dismissed.\n\nValidation is performed before any warnings are dismissed. If any value in `warning_types` is unrecognized or null,\nthe entire request is rejected with 400 and no warnings are dismissed.\n\nDismissed warnings may reappear on the next sync if the underlying issue is not resolved.\n",
+        "operationId": "dismiss_connection_warnings",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4107c213907114059a5544ad8fa66c52"
+            },
+            "example": "4107c213907114059a5544ad8fa66c52"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissConnectionWarningsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Warnings dismissed for connection 'string'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Possible causes: an unrecognized warning type, a null value in `warning_types`, or a malformed request body."
+          },
+          "401": {
+            "description": "Unauthorized error"
+          },
+          "403": {
+            "description": "The caller does not have the required `CONNECTOR_CONNECTION_MANAGE` permission for this connection."
+          },
+          "404": {
+            "description": "Connection not found"
+          },
+          "405": {
+            "description": "Method not allowed error"
+          },
+          "406": {
+            "description": "Not acceptable error"
+          }
+        }
+      }
+    },
+    "/v1/connections/{connectionId}/errors": {
+      "get": {
+        "tags": [
+          "Connection Management"
+        ],
+        "summary": "Retrieve Connection Errors",
+        "description": "Retrieve all active errors for a connection. Each error corresponds to a task type currently active for the connection and includes a short reason summary and a full plain-text description with remediation guidance.",
+        "operationId": "connection_errors",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4107c213907114059a5544ad8fa66c52"
+            },
+            "example": "4107c213907114059a5544ad8fa66c52"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Paging cursor, [read more about pagination](https://fivetran.com/docs/rest-api/pagination)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cursor_value"
+            },
+            "example": "cursor_value"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of records to fetch per page. Accepts a number in the range 1..1000; the default value is 100.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "example": 100
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Connection errors retrieved successfully"
+                    },
+                    "data": {
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "description": "The collection of returned items",
+                          "items": {
+                            "$ref": "#/components/schemas/ConnectionErrorResponse"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "description": "The value of the cursor parameter for the next page",
+                          "example": "cursor_value"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized error"
+          },
+          "404": {
+            "description": "Connection not found error"
+          },
+          "405": {
+            "description": "Method not allowed error"
+          },
+          "406": {
+            "description": "Not acceptable error"
           }
         }
       }
@@ -1329,7 +1609,7 @@
           "Connection Management"
         ],
         "summary": "Re-sync Connection Data (Historical Sync)",
-        "description": "Triggers a full historical sync of a connection or multiple schema tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.",
+        "description": "Triggers a full historical sync of a connection or the specified tables within a connection. If the connection is paused, the table sync will be scheduled to be performed when the connection is re-enabled. If there is a data sync already in progress, we will try to complete it. If it fails, the request will be declined and the HTTP 409 Conflict error will be returned.",
         "operationId": "resync_connection",
         "parameters": [
           {
@@ -1832,7 +2112,7 @@
           "Connection Schema Management"
         ],
         "summary": "Re-sync Connection Table Data",
-        "description": "Triggers a historical sync of all data for multiple schema tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard.",
+        "description": "Triggers a historical sync for the specified tables within a connection. This action does not override the standard sync frequency you defined in the Fivetran dashboard. The request body maps each schema name to the list of its table names to re-sync, for example `{\"schema_name\": [\"table1\", \"table2\"]}`. Use the schema and table names as stored in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response, not `name_in_destination`.",
         "operationId": "resync_tables",
         "parameters": [
           {
@@ -1851,21 +2131,26 @@
           "content": {
             "application/json": {
               "schema": {
+                "minProperties": 1,
                 "type": "object",
-                "properties": {
-                  "schema": {
-                    "title": "Schema name",
-                    "uniqueItems": true,
-                    "type": "array",
-                    "description": "Schema name",
-                    "example": [
-                      "table1",
-                      "table2"
-                    ],
-                    "items": {
-                      "type": "string"
-                    }
+                "additionalProperties": {
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "type": "array",
+                  "description": "Each property name is a schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Its value is the list of table names to re-sync, as stored under that schema's `tables`. Do not use `name_in_destination`. Names are case-sensitive.",
+                  "example": [
+                    "table1",
+                    "table2"
+                  ],
+                  "items": {
+                    "type": "string"
                   }
+                },
+                "example": {
+                  "schema_name": [
+                    "table1",
+                    "table2"
+                  ]
                 }
               }
             }
@@ -1923,7 +2208,7 @@
           {
             "name": "schemaName",
             "in": "path",
-            "description": "The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -1996,7 +2281,7 @@
           {
             "name": "schemaName",
             "in": "path",
-            "description": "The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2007,7 +2292,7 @@
           {
             "name": "tableName",
             "in": "path",
-            "description": "The table name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The table name as stored in the connection schema config: the key under `tables` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2057,6 +2342,81 @@
         }
       }
     },
+    "/v1/connections/{connectionId}/schemas/{schemaName}/tables/{tableName}/columns": {
+      "get": {
+        "tags": [
+          "Connection Schema Management"
+        ],
+        "summary": "Retrieve Source Table Columns Config",
+        "description": "Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.\n\nTo determine whether this endpoint is available for a table, first [retrieve the connection schema config](https://fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public [`supports_columns_config` response field](https://fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.\n\n> NOTE: This endpoint works only for an existing connection that is in a `Connected` state.\n\n> NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.\n",
+        "operationId": "connection_column_config",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4107c213907114059a5544ad8fa66c52"
+            },
+            "example": "4107c213907114059a5544ad8fa66c52"
+          },
+          {
+            "name": "schemaName",
+            "in": "path",
+            "description": "The schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "schemaName"
+            },
+            "example": "schemaName"
+          },
+          {
+            "name": "tableName",
+            "in": "path",
+            "description": "The table name as stored in the connection schema config: the key under `tables` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "tableName"
+            },
+            "example": "tableName"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Column configuration retrieved successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TableColumnsConfigResponse"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/connections/{connectionId}/schemas/{schemaName}/tables/{tableName}/columns/{columnName}": {
       "delete": {
         "tags": [
@@ -2080,7 +2440,7 @@
           {
             "name": "schemaName",
             "in": "path",
-            "description": "The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2091,7 +2451,7 @@
           {
             "name": "tableName",
             "in": "path",
-            "description": "The table name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The table name as stored in the connection schema config: the key under `tables` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2102,7 +2462,7 @@
           {
             "name": "columnName",
             "in": "path",
-            "description": "The column name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The column name as stored in the connection schema config: the key under `columns` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) or Retrieve Source Table Columns Config response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2170,7 +2530,7 @@
           {
             "name": "schemaName",
             "in": "path",
-            "description": "The schema name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2181,7 +2541,7 @@
           {
             "name": "tableName",
             "in": "path",
-            "description": "The table name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The table name as stored in the connection schema config: the key under `tables` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2192,7 +2552,7 @@
           {
             "name": "columnName",
             "in": "path",
-            "description": "The column name as stored in the connection schema config. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The column name as stored in the connection schema config: the key under `columns` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) or Retrieve Source Table Columns Config response. Do not use `name_in_destination`. This value is case-sensitive; an incorrect case results in an HTTP 404 error.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2233,81 +2593,6 @@
                     },
                     "data": {
                       "$ref": "#/components/schemas/StandardConfigResponse"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/connections/{connectionId}/schemas/{schema}/tables/{table}/columns": {
-      "get": {
-        "tags": [
-          "Connection Schema Management"
-        ],
-        "summary": "Retrieve Source Table Columns Config",
-        "description": "Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.\n\nTo determine whether this endpoint is available for a table, first [retrieve the connection schema config](https://fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public [`supports_columns_config` response field](https://fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.\n\n> NOTE: This endpoint works only for an existing connection that is in a 'Connected' state.\n\n> NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.\n",
-        "operationId": "connection_column_config",
-        "parameters": [
-          {
-            "name": "connectionId",
-            "in": "path",
-            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "4107c213907114059a5544ad8fa66c52"
-            },
-            "example": "4107c213907114059a5544ad8fa66c52"
-          },
-          {
-            "name": "schema",
-            "in": "path",
-            "description": "The database schema name within your destination",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "schema"
-            },
-            "example": "schema"
-          },
-          {
-            "name": "table",
-            "in": "path",
-            "description": "The table name from the connection schema, using the original source system's naming conventions. This value is case-sensitive.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "table"
-            },
-            "example": "table"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "required": [
-                    "code",
-                    "data"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "Response status code",
-                      "example": "Success"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Response status text",
-                      "example": "Column configuration retrieved successfully"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/TableColumnsConfigResponse"
                     }
                   }
                 }
@@ -2513,7 +2798,7 @@
                 "schema": {
                   "required": [
                     "code",
-                    "message"
+                    "data"
                   ],
                   "properties": {
                     "code": {
@@ -2525,6 +2810,9 @@
                       "type": "string",
                       "description": "Response status text",
                       "example": "Sync has been successfully triggered for connection with id 'string'"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConnectorSyncTriggerResponse"
                     }
                   }
                 }
@@ -2767,7 +3055,7 @@
           "Connection Management"
         ],
         "summary": "Retrieve Connection Warnings",
-        "description": "Retrieve all active warnings for a connection, grouped by destination table. Each warning includes a code, message, error details, and creation timestamp.",
+        "description": "Retrieve all active warnings for a connection. Each warning corresponds to a warning type currently active for the connection and includes a full plain-text description with remediation guidance.",
         "operationId": "connection_warnings",
         "parameters": [
           {
@@ -2780,6 +3068,29 @@
               "example": "4107c213907114059a5544ad8fa66c52"
             },
             "example": "4107c213907114059a5544ad8fa66c52"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Paging cursor, [read more about pagination](https://fivetran.com/docs/rest-api/pagination)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cursor_value"
+            },
+            "example": "cursor_value"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of records to fetch per page. Accepts a number in the range 1..1000; the default value is 100.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "example": 100
+            },
+            "example": 100
           }
         ],
         "responses": {
@@ -2804,7 +3115,23 @@
                       "example": "Connection warnings retrieved successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ConnectionWarningsResponse"
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "description": "The collection of returned items",
+                          "items": {
+                            "$ref": "#/components/schemas/ConnectionWarningResponse"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "description": "The value of the cursor parameter for the next page",
+                          "example": "cursor_value"
+                        }
+                      }
                     }
                   }
                 }
@@ -2816,77 +3143,6 @@
           },
           "404": {
             "description": "Connection not found error"
-          },
-          "405": {
-            "description": "Method not allowed error"
-          },
-          "406": {
-            "description": "Not acceptable error"
-          }
-        }
-      }
-    },
-    "/v1/connections/{connectionId}/warnings/{warningType}": {
-      "delete": {
-        "tags": [
-          "Connection Management"
-        ],
-        "summary": "Dismiss Connection Warnings by Type",
-        "description": "Dismiss all active warnings of a specific type for a connection. Requires the warning type to be registered in the warning type registry.",
-        "operationId": "dismiss_connection_warning",
-        "parameters": [
-          {
-            "name": "connectionId",
-            "in": "path",
-            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "4107c213907114059a5544ad8fa66c52"
-            },
-            "example": "4107c213907114059a5544ad8fa66c52"
-          },
-          {
-            "name": "warningType",
-            "in": "path",
-            "description": "The warning type to dismiss (e.g., 'resync_table_warning', 'type_coercion_to_null_warning')",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "Response status code",
-                      "example": "Success"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Response status text",
-                      "example": "Warnings of type 'string' dismissed for connection 'string'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized error"
-          },
-          "404": {
-            "description": "Connection not found or warning type not registered"
           },
           "405": {
             "description": "Method not allowed error"
@@ -3025,6 +3281,23 @@
                     },
                     "data": {
                       "$ref": "#/components/schemas/ConnectorSdkPackageResponse"
+                    }
+                  }
+                },
+                "examples": {
+                  "create_connector_sdk_package_response": {
+                    "value": {
+                      "code": "Success",
+                      "data": {
+                        "id": "package_id",
+                        "connection_ids": [],
+                        "created_by": "user_id",
+                        "last_updated_by": "user_id",
+                        "created_at": "2024-01-14T19:30:00.000Z",
+                        "updated_at": "2024-01-14T19:30:00.000Z",
+                        "file_sha256_hash": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+                        "download_enabled": true
+                      }
                     }
                   }
                 }
@@ -3256,6 +3529,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Code download is disabled for the package"
           },
           "404": {
             "description": "Package not found"
@@ -6011,7 +6287,7 @@
           {
             "name": "schema",
             "in": "query",
-            "description": "The name used both as the connection's name within the Fivetran system and as the source schema's name within your destination.",
+            "description": "Filter the list by connection name. The value is matched against the `schema` field of each connection in the response of this endpoint, for example `hubspot` or `gsheets.sales`. Without `*`, the match is exact. To match part of the name, use `*` for any sequence of characters: for example, `*sales*` returns connections whose `schema` value contains `sales`. Matching is case-sensitive.",
             "required": false,
             "schema": {
               "type": "string",
@@ -6822,6 +7098,143 @@
           },
           "404": {
             "description": "Hybrid Deployment Agent not found"
+          }
+        }
+      }
+    },
+    "/v1/metadata/log-service-types": {
+      "get": {
+        "tags": [
+          "Log Service Metadata"
+        ],
+        "summary": "Retrieve Log Service Types",
+        "description": "Returns all log service types that can be created via API within your Fivetran account. The metadata includes the proper log service name ('Datadog' instead of 'datadog_log'), the log service icon, and links to Fivetran resources.",
+        "operationId": "metadata_log_services",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Paging cursor, [read more about pagination](https://fivetran.com/docs/rest-api/pagination)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "cursor_value"
+            },
+            "example": "cursor_value"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of records to fetch per page. Accepts a number in the range 1..1000; the default value is 100.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "example": 100
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Log service types list retrieved successfully"
+                    },
+                    "data": {
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "description": "The collection of returned items",
+                          "items": {
+                            "$ref": "#/components/schemas/LogServiceMetadataResponseShort"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "description": "The value of the cursor parameter for the next page",
+                          "example": "cursor_value"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/metadata/log-service-types/{service}": {
+      "get": {
+        "tags": [
+          "Log Service Metadata"
+        ],
+        "summary": "Retrieve Log Service Type Metadata",
+        "description": "Returns metadata of configuration parameters for a specified log service type.",
+        "operationId": "metadata_log_service_config",
+        "parameters": [
+          {
+            "name": "service",
+            "in": "path",
+            "description": "The log service type identifier within the Fivetran system",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "datadog_log"
+            },
+            "example": "datadog_log"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "Log service configuration retrieved successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LogServiceMetadataResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Log service type not found"
           }
         }
       }
@@ -10422,7 +10835,7 @@
           "Transformation Management"
         ],
         "summary": "Create a Transformation",
-        "description": "Creates a new transformation.",
+        "description": "Creates a new transformation. For Quickstart transformations, `transformation_config.schema_name` sets the base name of the destination schemas. Omit it to use the default name. A name that another Quickstart transformation already uses in the destination returns `409 Conflict`.",
         "operationId": "create_transformation",
         "requestBody": {
           "content": {
@@ -10738,7 +11151,7 @@
           "Transformation Management"
         ],
         "summary": "Update a Transformation",
-        "description": "Updates the transformation if a valid identifier is provided.",
+        "description": "Updates the transformation if a valid identifier is provided. For Quickstart transformations, `transformation_config.configurable_variables` replaces all existing variable values and flags all models for a full refresh on the next run. To clear all variable values, pass an empty object `{}`. `null` is not accepted. Omit the field to leave the variables unchanged. `transformation_config.schema_name` changes the base name of the destination schemas used from the next run and flags all models for a full refresh. It does not rename or remove the existing schemas in the destination. Sending the current name is not a change. Omit the field to keep the current name.",
         "operationId": "update_transformation",
         "parameters": [
           {
@@ -11083,7 +11496,7 @@
           "User Management"
         ],
         "summary": "Invite a User",
-        "description": "Creates a new user in your Fivetran account.\n\nFor a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.\n\nFor a service account, the user gets created immediately with no invitation or email validation required.\n\n> Note: A service account user can't create another service account user.\n",
+        "description": "Creates a new user in your Fivetran account.\n\nFor a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.\n\nFor a service account, the user gets created immediately with no invitation or email validation required.\n\n> Note: A service account user can't create another service account user.\n\n> Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.\n",
         "operationId": "create_user",
         "requestBody": {
           "content": {
@@ -11221,59 +11634,6 @@
         }
       }
     },
-    "/v1/users/{id}": {
-      "delete": {
-        "tags": [
-          "User Management"
-        ],
-        "summary": "Delete a User",
-        "description": "Deletes a user from your Fivetran account. You will be unable to delete an account owner user if there is only one remaining.",
-        "operationId": "delete_user",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "The unique identifier for the user within the account.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "user_id"
-            },
-            "example": "user_id"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "Response status code",
-                      "example": "Success"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Response status text",
-                      "example": "User with id 'string' has been deleted"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found error"
-          }
-        }
-      }
-    },
     "/v1/users/{userId}": {
       "get": {
         "tags": [
@@ -11326,6 +11686,57 @@
           },
           "404": {
             "description": "User not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "User Management"
+        ],
+        "summary": "Delete a User",
+        "description": "Deletes a user from your Fivetran account. You will be unable to delete an account owner user if there is only one remaining.",
+        "operationId": "delete_user",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The unique identifier for the user within the account.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "userId"
+            },
+            "example": "userId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Response status code",
+                      "example": "Success"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Response status text",
+                      "example": "User with id 'string' has been deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found error"
           }
         }
       },
@@ -12968,6 +13379,21 @@
           }
         }
       },
+      "HealthCheckResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The version of the Fivetran API that is currently running.",
+            "example": "7ffb27dfe27f"
+          },
+          "config": {
+            "type": "string",
+            "description": "The name of the environment that the Fivetran API is running in.",
+            "example": "production"
+          }
+        }
+      },
       "ConnectCardConfig": {
         "required": [
           "redirect_uri"
@@ -12989,6 +13415,70 @@
             "description": "An optional parameter that lets you show all fields on Connect Card including those that are hidden by default for certain connectors.",
             "example": true
           }
+        },
+        "description": "The [Connect Card](https://fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. `redirect_uri` controls where users land after completing setup."
+      },
+      "ConnectorSchedule": {
+        "type": "object",
+        "properties": {
+          "cron": {
+            "type": "string",
+            "description": "A UNIX cron expression defining the sync schedule. Applies when `schedule_type` is `CRON`.",
+            "example": "0 */6 * * *"
+          },
+          "interval": {
+            "type": "integer",
+            "description": "The sync interval in minutes. Applies when `schedule_type` is `INTERVAL`. To run at a specific time on each configured day, use `schedule_type: TIME_OF_DAY` and `time_of_day` instead; this corresponds to the dashboard's 24-hour (1440-minute) Custom schedule.",
+            "format": "int32",
+            "example": 360
+          },
+          "schedule_type": {
+            "type": "string",
+            "description": "The type of sync schedule. Determines which other `schedule` fields apply. Possible values: `INTERVAL` - syncs repeat on a fixed cadence; `interval` is set. `TIME_OF_DAY` - syncs run once on each configured day at `time_of_day`; corresponds to a Custom schedule with a 24-hour (1440-minute) frequency in the dashboard. The `interval` field does not apply. `CRON` - syncs run on a cron expression (requires an Enterprise or Business Critical plan); `cron` is set. `MANUAL` - automatic scheduling is disabled; syncs run only when triggered via the Sync Connection endpoint; `days_of_week` and `interval` are not set.",
+            "example": "INTERVAL",
+            "enum": [
+              "TIME_OF_DAY",
+              "INTERVAL",
+              "CRON",
+              "MANUAL"
+            ]
+          },
+          "days_of_week": {
+            "uniqueItems": true,
+            "type": "array",
+            "description": "The days of the week on which the connection syncs. Applies only when `schedule_type` is `INTERVAL` or `TIME_OF_DAY`. When omitted or empty in a request with these schedule types set, the connection syncs on all days.",
+            "example": [
+              "MONDAY",
+              "TUESDAY",
+              "WEDNESDAY",
+              "THURSDAY",
+              "FRIDAY",
+              "SATURDAY",
+              "SUNDAY"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ]
+            }
+          },
+          "time_of_day": {
+            "type": "string",
+            "description": "The time of day at which the connection syncs, in `HH:MM` format. Interpreted in the destination group's configured UTC offset. Applies when `schedule_type` is `TIME_OF_DAY`, with one sync per configured day. In the dashboard, this is available only for a Custom schedule with a 24-hour (1440-minute) frequency. In the API, use `TIME_OF_DAY` rather than `INTERVAL`; `interval: 1440` is not required.",
+            "example": "14:00"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "The IANA time zone in which the `cron` expression is evaluated, for example `Europe/Prague`. Daylight saving transitions are applied automatically. Only supported when `schedule_type` is `CRON`. When omitted from an update request, the connection's existing time zone is preserved; when it has never been set, the destination group's configured UTC offset is used. A connection that has a transformation scheduled on it cannot be given a time zone it is not already syncing in, whether by setting this field or by switching `schedule_type` back to `auto`, which restores the time zone the connection had before it was set to `manual`.",
+            "example": "Europe/Prague"
+          }
         }
       },
       "DestinationConfiguration": {
@@ -12999,7 +13489,8 @@
             "description": "Snowflake's virtual warehouse used in the connection",
             "example": "virtual_warehouse"
           }
-        }
+        },
+        "description": "Destination-specific configuration for the connection. The accepted fields depend on the destination type. For Snowflake destinations, use `virtual_warehouse` to specify the warehouse used for this connection."
       },
       "JsonNode": {
         "type": "object"
@@ -13048,21 +13539,21 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule.",
+            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
             "format": "int32",
             "example": 1440,
             "enum": [
-              "1",
-              "5",
-              "15",
-              "30",
-              "60",
-              "120",
-              "180",
-              "360",
-              "480",
-              "720",
-              "1440"
+              1,
+              5,
+              15,
+              30,
+              60,
+              120,
+              180,
+              360,
+              480,
+              720,
+              1440
             ]
           },
           "data_delay_sensitivity": {
@@ -13090,7 +13581,7 @@
           },
           "schedule_type": {
             "type": "string",
-            "description": "The connection schedule configuration type. Supported values: auto, manual",
+            "description": "Controls whether Fivetran automatically schedules syncs. `auto` - Fivetran schedules syncs based on the `schedule` object. `manual` - automatic scheduling is disabled; syncs run only when triggered via the [Sync Connection](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint.",
             "example": "auto",
             "enum": [
               "auto",
@@ -13112,10 +13603,12 @@
           },
           "networking_method": {
             "type": "string",
+            "description": "The method used to connect to the source. Possible values: `Directly` - a direct connection; `SshTunnel` - connection through an SSH tunnel; `PrivateLink` - connection through a Private Link endpoint; `ProxyAgent` - connection through a Fivetran Proxy Agent. If set, this field takes precedence over `connection_type` in `config`. If omitted on a Create Connection request, `connection_type` in `config` is used instead, defaulting to `Directly`; if omitted on an Update Connection request, the connection's existing method is preserved. `proxy_agent_id` and `private_link_id` must match the resulting effective method. See our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "example": "Directly",
             "enum": [
               "Directly",
-              "PrivateLink",
               "SshTunnel",
+              "PrivateLink",
               "ProxyAgent"
             ]
           },
@@ -13136,10 +13629,23 @@
               "SOURCE_NAMING"
             ]
           },
+          "schedule": {
+            "description": "The connection's sync schedule configuration. When set, it takes precedence over `sync_frequency` and `daily_sync_time`. Supports `INTERVAL`, `TIME_OF_DAY`, and `CRON` schedule types. See the schedule precedence notes in the endpoint description.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorSchedule"
+              }
+            ]
+          },
           "external_secrets_manager_id": {
             "type": "string",
             "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field.",
             "example": "esm_id"
+          },
+          "data_checks": {
+            "type": "boolean",
+            "description": "Enables or disables automated data validation (compare) for this connection. When set to `true`, Fivetran compares source and destination data after each sync to detect discrepancies. When set to `false`, validation is skipped. Returned only for connector and destination types that support data validation; absent otherwise. Supported sources: MySQL, Oracle, PostgreSQL, SQL Server, SAP HANA, Snowflake DB. Supported destinations: Snowflake, BigQuery, Redshift, Databricks, PostgreSQL, Managed Data Lake.",
+            "example": true
           },
           "auth": {
             "type": "object",
@@ -13165,12 +13671,28 @@
         "type": "object",
         "properties": {
           "connect_card_config": {
-            "description": "Configuration for the Connect Card flow. Connect Card is a Fivetran-hosted UI that allows your end users to authorize a connection without accessing the Fivetran dashboard. Use `redirect_uri` to control where users land after completing setup.",
+            "description": "The [Connect Card](https://fivetran.com/docs/developer-resources/rest-api/getting-started/connect-card) configuration for this connection. Connect Card is a Fivetran-hosted user interface that lets your end users authorize connections without accessing the Fivetran dashboard. `redirect_uri` controls where users land after completing setup.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ConnectCardConfig"
               }
             ]
+          }
+        }
+      },
+      "DismissConnectionWarningsRequest": {
+        "type": "object",
+        "properties": {
+          "warning_types": {
+            "type": "array",
+            "description": "List of warning type codes to dismiss. Use the `type` field from `GET /v1/connections/{connectionId}/warnings` to get valid values. Values are case-sensitive strings. If omitted or empty, all active warnings are dismissed.",
+            "example": [
+              "resync_table_warning",
+              "type_coercion_to_null_warning"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13197,7 +13719,7 @@
           },
           "force_move": {
             "type": "boolean",
-            "description": "Set to `true` to confirm that you have completed all prerequisite steps for moving connectors with credential dependencies. Required when moving connectors whose credentials reference the source group—for example, connectors with AWS IAM external IDs or GCP service account credentials. The error response for affected connectors describes the required steps.",
+            "description": "Set to `true` to acknowledge move warnings and confirm that you want to proceed. Required if the connector's credentials depend on the current source group, if the connection and its current destination support unstructured file replication but the target destination doesn't, or if `sync_behavior` is `CONTINUE` and the connection has hashed columns, because the move changes the hashing salt. If you don't provide the confirmation, the API returns an error describing the required action and the functionality you'd lose. Default: `false`",
             "example": true
           }
         }
@@ -13206,23 +13728,28 @@
         "type": "object",
         "properties": {
           "scope": {
+            "minProperties": 1,
             "type": "object",
-            "properties": {
-              "schema": {
-                "title": "Schema name",
-                "uniqueItems": true,
-                "type": "array",
-                "description": "Schema name",
-                "example": [
-                  "table1",
-                  "table2"
-                ],
-                "items": {
-                  "type": "string"
-                }
+            "additionalProperties": {
+              "minItems": 1,
+              "uniqueItems": true,
+              "type": "array",
+              "description": "Each property name is a schema name as stored in the connection schema config: the key under `schemas` in the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response. Its value is the list of table names to re-sync, as stored under that schema's `tables`. Do not use `name_in_destination`. Names are case-sensitive.",
+              "example": [
+                "table1",
+                "table2"
+              ],
+              "items": {
+                "type": "string"
               }
             },
-            "description": "A map where each key is a schema name and each value is a non-empty array of table names to re-sync within that schema.\nBoth the scope object and each schema's table array must be non-empty — an empty scope object or an empty table array returns 400.\nIf omitted or set to null, all schemas and tables of the connection are re-synced.\nThis parameter is only supported for connectors that support table-level re-sync (typically database connectors such as PostgreSQL, MySQL, and Oracle). Sending scope to an unsupported connector type (for example, Google Sheets) returns 400.\nRetrieve valid schema and table names from GET /v1/connections/{connectionId}/schemas.\n"
+            "description": "A map where each key is a schema name and each value is a non-empty array of table names to re-sync within that schema.\nBoth the scope object and each schema's table array must be non-empty — an empty scope object or an empty table array returns 400.\nIf omitted or set to null, all schemas and tables of the connection are re-synced.\nThis parameter is only supported for connectors that support table-level re-sync (typically database connectors such as PostgreSQL, MySQL, and Oracle). Sending scope to an unsupported connector type (for example, Google Sheets) returns 400.\nRetrieve valid schema and table names from GET /v1/connections/{connectionId}/schemas.\n",
+            "example": {
+              "schema_name": [
+                "table1",
+                "table2"
+              ]
+            }
           }
         }
       },
@@ -13263,12 +13790,25 @@
             ]
           },
           "auth": {
-            "description": "The connector authorization settings. Check possible config formats in [create method](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection/)"
+            "description": "The connector authorization settings. Check possible config formats in [create method](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection/)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
           },
           "paused": {
             "type": "boolean",
             "description": "Specifies whether the connection is paused",
             "example": false
+          },
+          "schedule": {
+            "description": "The connection's sync schedule configuration. If set together with `sync_frequency` or `daily_sync_time`, this field takes effect and the other two are ignored; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectorSchedule"
+              }
+            ]
           },
           "trust_certificates": {
             "type": "boolean",
@@ -13282,29 +13822,33 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule.",
+            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
             "format": "int32",
             "example": 1440,
             "enum": [
-              "1",
-              "5",
-              "15",
-              "30",
-              "60",
-              "120",
-              "180",
-              "360",
-              "480",
-              "720",
-              "1440"
+              1,
+              5,
+              15,
+              30,
+              60,
+              120,
+              180,
+              360,
+              480,
+              720,
+              1440
             ]
           },
           "data_delay_threshold": {
             "type": "integer",
-            "format": "int32"
+            "description": "Custom sync delay notification threshold in minutes. The default value is 0. This parameter is only used when data_delay_sensitivity set to CUSTOM.",
+            "format": "int32",
+            "example": 0
           },
           "data_delay_sensitivity": {
             "type": "string",
+            "description": "The level of data delay notification threshold. Possible values: LOW, NORMAL, HIGH, CUSTOM, SYNC_FREQUENCY. The default value is LOW. CUSTOM is only available for customers using the [Enterprise plan](https://fivetran.com/docs/getting-started/pricing#fivetranplans) or above.",
+            "example": "LOW",
             "enum": [
               "LOW",
               "NORMAL",
@@ -13339,7 +13883,7 @@
           },
           "schedule_type": {
             "type": "string",
-            "description": "The connection schedule configuration type. Supported values: auto, manual",
+            "description": "Controls whether Fivetran automatically schedules syncs. `auto` - Fivetran schedules syncs based on the `schedule` object. `manual` - automatic scheduling is disabled; syncs run only when triggered via the [Sync Connection](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint.",
             "example": "auto",
             "enum": [
               "auto",
@@ -13353,10 +13897,12 @@
           },
           "networking_method": {
             "type": "string",
+            "description": "The method used to connect to the source. Possible values: `Directly` - a direct connection; `SshTunnel` - connection through an SSH tunnel; `PrivateLink` - connection through a Private Link endpoint; `ProxyAgent` - connection through a Fivetran Proxy Agent. If set, this field takes precedence over `connection_type` in `config`. If omitted on a Create Connection request, `connection_type` in `config` is used instead, defaulting to `Directly`; if omitted on an Update Connection request, the connection's existing method is preserved. `proxy_agent_id` and `private_link_id` must match the resulting effective method. See our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "example": "Directly",
             "enum": [
               "Directly",
-              "PrivateLink",
               "SshTunnel",
+              "PrivateLink",
               "ProxyAgent"
             ]
           },
@@ -13383,7 +13929,26 @@
             "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field."
           },
           "external_secrets_keys_config": {
-            "description": "The setup configuration keys to be stored in external secrets manager. Check possible config formats in [create method](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection/)"
+            "description": "The setup configuration keys to be stored in external secrets manager. Check possible config formats in [create method](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection/)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "data_checks": {
+            "type": "boolean",
+            "description": "Enables or disables automated data validation (compare) for this connection. When set to `true`, Fivetran compares source and destination data after each sync to detect discrepancies. When set to `false`, validation is skipped. Returned only for connector and destination types that support data validation; absent otherwise. Supported sources: MySQL, Oracle, PostgreSQL, SQL Server, SAP HANA, Snowflake DB. Supported destinations: Snowflake, BigQuery, Redshift, Databricks, PostgreSQL, Managed Data Lake.",
+            "example": true
+          },
+          "destination_schema_names": {
+            "type": "string",
+            "description": "Defines how you want the schema names to appear in your destination. <br /> The available values are:  <br /> - FIVETRAN_NAMING - Use Fivetran naming conventions to simplify and standardize the schema, table and column names in the destination. <br /> - SOURCE_NAMING - Preserve source schema table and column names in the destination. <br />\nLearn more in [our documentation](https://fivetran.com/docs/core-concepts#namingconventions) <br />\n> NOTE: You can change `destination_schema_names` to `FIVETRAN_NAMING` or `SOURCE_NAMING` only before the connection's initial sync. After the initial sync starts, you can only send the value that's already set. Attempting to change it returns an HTTP 400 error.",
+            "example": "FIVETRAN_NAMING",
+            "enum": [
+              "FIVETRAN_NAMING",
+              "SOURCE_NAMING"
+            ]
           }
         }
       },
@@ -13482,12 +14047,14 @@
           "schema": {
             "type": "string",
             "description": "The name used both as the connection's name within the Fivetran system and as the source schema's name within your destination",
-            "example": "schema.table"
+            "example": "schema.table",
+            "x-terraform-ignore": "schema lives inside the dynamic config object on fivetran_connection_v2, not as a root attribute"
           },
           "paused": {
             "type": "boolean",
             "description": "Specifies whether the connection is paused",
-            "example": false
+            "example": false,
+            "x-terraform-ignore": "paused is managed separately via fivetran_connection_v2_pause_state, not as a root attribute"
           },
           "status": {
             "description": "The current operational state of the connection, including setup state, sync state, update state, and any active tasks or warnings.",
@@ -13498,7 +14065,7 @@
             ]
           },
           "schedule": {
-            "description": "The connection's sync schedule configuration",
+            "description": "The connection's sync schedule configuration. If set together with `sync_frequency` or `daily_sync_time`, this field takes effect and the other two are ignored; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ConnectorSchedule"
@@ -13518,8 +14085,14 @@
           },
           "connected_by": {
             "type": "string",
-            "description": "The unique identifier of the user who created this connection. `null` if the connection was created programmatically without a user context. Use this value with the [Retrieve User Details](https://fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint.",
+            "description": "The unique identifier of the user who most recently set up or edited this connection. Shown as **Last edited by** on the connection's Settings page in the Fivetran dashboard. To find the user who originally created the connection, use `created_by`. Use this value with the [Retrieve User Details](https://fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint.",
             "example": "priceless_odour"
+          },
+          "created_by": {
+            "type": "string",
+            "description": "The unique identifier of the user who originally created this connection. Shown as **First connected by** on the connection's Settings page in the Fivetran dashboard. Unlike `connected_by`, this value doesn't change when the connection is edited. `null` if the creating user is unknown. Use this value with the [Retrieve User Details](https://fivetran.com/docs/rest-api/api-reference/users/user-details) endpoint.",
+            "example": "priceless_odour",
+            "x-terraform-ignore": "Readonly audit field"
           },
           "created_at": {
             "type": "string",
@@ -13546,21 +14119,21 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule.",
+            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
             "format": "int32",
             "example": 1440,
             "enum": [
-              "1",
-              "5",
-              "15",
-              "30",
-              "60",
-              "120",
-              "180",
-              "360",
-              "480",
-              "720",
-              "1440"
+              1,
+              5,
+              15,
+              30,
+              60,
+              120,
+              180,
+              360,
+              480,
+              720,
+              1440
             ]
           },
           "data_delay_threshold": {
@@ -13588,6 +14161,8 @@
           },
           "networking_method": {
             "type": "string",
+            "description": "The method used to connect to the source. Possible values: `Directly` - a direct connection; `SshTunnel` - connection through an SSH tunnel; `PrivateLink` - connection through a Private Link endpoint; `ProxyAgent` - connection through a Fivetran Proxy Agent. If set, this field takes precedence over `connection_type` in `config`. If omitted on a Create Connection request, `connection_type` in `config` is used instead, defaulting to `Directly`; if omitted on an Update Connection request, the connection's existing method is preserved. `proxy_agent_id` and `private_link_id` must match the resulting effective method. See our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "example": "Directly",
             "enum": [
               "Directly",
               "SshTunnel",
@@ -13609,7 +14184,7 @@
           },
           "schedule_type": {
             "type": "string",
-            "description": "The connection schedule configuration type. Supported values: auto, manual",
+            "description": "Controls whether Fivetran automatically schedules syncs. `auto` - Fivetran schedules syncs based on the `schedule` object. `manual` - automatic scheduling is disabled; syncs run only when triggered via the [Sync Connection](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint.",
             "example": "auto"
           },
           "setup_tests": {
@@ -13617,11 +14192,13 @@
             "description": "Setup tests results for this connection",
             "items": {
               "$ref": "#/components/schemas/SetupTestResultResponse"
-            }
+            },
+            "x-terraform-ignore": "setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state"
           },
           "source_sync_details": {
             "type": "object",
-            "description": "Read-only, connector-specific sync state. Depending on the connector type, this object may include source scope identifiers such as accounts, profiles, or projects; per-entity cursors or checkpoints; or last-synced timestamps. This field is optional, and its schema varies by connector type. To determine whether a connector exposes this information and inspect its returned fields, use [Retrieve Connection Details](https://fivetran.com/docs/rest-api/api-reference/connections/connection-details)."
+            "description": "Read-only, connector-specific sync state. Depending on the connector type, this object may include source scope identifiers such as accounts, profiles, or projects; per-entity cursors or checkpoints; or last-synced timestamps. This field is optional, and its schema varies by connector type.",
+            "x-terraform-ignore": "source_sync_details are source runtime state details, not user-managed connector configuration"
           },
           "connect_card": {
             "$ref": "#/components/schemas/ConnectCardResponse"
@@ -13649,7 +14226,13 @@
           "external_secrets_manager_id": {
             "type": "string",
             "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Connector service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#connectors) External Secrets Manager feature to use this field.",
-            "example": "esm_id"
+            "example": "esm_id",
+            "x-terraform-ignore": "not yet covered by the Terraform provider; review for future inclusion"
+          },
+          "data_checks": {
+            "type": "boolean",
+            "description": "Enables or disables automated data validation (compare) for this connection. When set to `true`, Fivetran compares source and destination data after each sync to detect discrepancies. When set to `false`, validation is skipped. Returned only for connector and destination types that support data validation; absent otherwise. Supported sources: MySQL, Oracle, PostgreSQL, SQL Server, SAP HANA, Snowflake DB. Supported destinations: Snowflake, BigQuery, Redshift, Databricks, PostgreSQL, Managed Data Lake.",
+            "example": true
           },
           "config": {
             "type": "object",
@@ -13660,60 +14243,6 @@
             "type": "object",
             "additionalProperties": true,
             "description": "The `external_secrets_keys_config` object for the `service` in question (a JSON value; its keys depend on the `service`). The accepted keys per type are documented in the vendor's API reference and returned by the connector metadata endpoints."
-          }
-        }
-      },
-      "ConnectorSchedule": {
-        "type": "object",
-        "properties": {
-          "cron": {
-            "type": "string"
-          },
-          "interval": {
-            "type": "integer",
-            "description": "The sync interval in minutes",
-            "format": "int32",
-            "example": 360
-          },
-          "schedule_type": {
-            "type": "string",
-            "description": "The schedule type. Possible values: INTERVAL, TIME_OF_DAY",
-            "example": "INTERVAL",
-            "enum": [
-              "TIME_OF_DAY",
-              "INTERVAL",
-              "CRON",
-              "MANUAL"
-            ]
-          },
-          "days_of_week": {
-            "uniqueItems": true,
-            "type": "array",
-            "description": "The days of the week on which the connection syncs",
-            "example": [
-              "MONDAY",
-              "TUESDAY",
-              "WEDNESDAY",
-              "THURSDAY",
-              "FRIDAY",
-              "SATURDAY",
-              "SUNDAY"
-            ],
-            "items": {
-              "type": "string",
-              "enum": [
-                "MONDAY",
-                "TUESDAY",
-                "WEDNESDAY",
-                "THURSDAY",
-                "FRIDAY",
-                "SATURDAY",
-                "SUNDAY"
-              ]
-            }
-          },
-          "time_of_day": {
-            "type": "string"
           }
         }
       },
@@ -13828,6 +14357,44 @@
           }
         }
       },
+      "ConnectionErrorResponse": {
+        "required": [
+          "created_at",
+          "message",
+          "reason",
+          "title",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Machine-readable error type identifier. Common values include `reconnect`, `unknown_sync_failure`, `sync_warning`.",
+            "example": "reconnect"
+          },
+          "title": {
+            "type": "string",
+            "description": "Human-readable error title",
+            "example": "Sync Failure"
+          },
+          "reason": {
+            "type": "string",
+            "description": "A brief summary of the error reason.",
+            "example": "Sync failures are usually transient. If this issue continues, we will troubleshoot it."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable plain-text description of the error with remediation guidance",
+            "example": "We can't connect to the source system for this connection for the following reason(s): We could not connect to HubSpot because the authorization to access a protected resource failed. Depending on the cause, you may need to correct your connection's account credentials, update your connection method, or reauthorize Fivetran."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 timestamp of the most recent occurrence of this error type for the connection.",
+            "format": "date-time",
+            "example": "2024-03-17T12:31:40.870504Z"
+          }
+        }
+      },
       "MoveConnectionJobResponse": {
         "required": [
           "connection_id",
@@ -13852,7 +14419,11 @@
               "PENDING",
               "IN_PROGRESS",
               "SUCCESS",
-              "FAILED"
+              "FAILED",
+              "ROLLBACK_PENDING",
+              "ROLLBACK_IN_PROGRESS",
+              "ROLLBACK_SUCCESS",
+              "ROLLBACK_FAILED"
             ]
           },
           "connection_id": {
@@ -13935,7 +14506,7 @@
             "description": "The failure reason if the sync did not complete successfully. Omitted if the sync completed without errors."
           },
           "stages": {
-            "description": "The data volume processed in each stage of the sync pipeline.",
+            "description": "Details of each stage of the sync pipeline. Can include metrics such as data volume, duration, and row count.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Stages"
@@ -13953,8 +14524,18 @@
         "properties": {
           "volume": {
             "type": "number",
-            "description": "The volume of data processed in this stage, in megabytes. Null if volume data is not available for this stage.",
+            "description": "The volume of data processed in this stage, in bytes. Null if volume data is not available for this stage.",
             "format": "double"
+          },
+          "duration": {
+            "type": "number",
+            "description": "The total time spent in this stage, in seconds. Omitted while the sync is still in progress or if no timing was recorded for this stage.",
+            "format": "double"
+          },
+          "rows": {
+            "type": "integer",
+            "description": "The number of rows loaded into the staging tables in the destination. This may not represent the unique count of changed rows. Loaded rows can be fewer than extracted rows due to deduplication. Omitted if the row count is not available.",
+            "format": "int64"
           }
         }
       },
@@ -13962,7 +14543,7 @@
         "type": "object",
         "properties": {
           "extract": {
-            "description": "Data volume metrics for the extract stage, in which data is read from the source system.",
+            "description": "Metrics for the extract stage, in which data is read from the source system.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Stage"
@@ -13970,7 +14551,7 @@
             ]
           },
           "process": {
-            "description": "Data volume metrics for the process stage, in which data is transformed and prepared for loading.",
+            "description": "Metrics for the process stage, in which data is transformed and prepared for loading.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Stage"
@@ -13978,7 +14559,7 @@
             ]
           },
           "load": {
-            "description": "Data volume metrics for the load stage, in which data is written to the destination.",
+            "description": "Metrics for the load stage, in which data is written to the destination.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Stage"
@@ -13987,77 +14568,34 @@
           }
         }
       },
-      "ConnectionWarningItem": {
+      "ConnectionWarningResponse": {
         "required": [
-          "code",
-          "created_at",
-          "message"
+          "message",
+          "title",
+          "type"
         ],
         "type": "object",
         "properties": {
-          "code": {
+          "type": {
             "type": "string",
-            "description": "A machine-readable identifier for the condition type. Use this value to programmatically detect and respond to specific connection conditions."
+            "description": "Machine-readable warning type identifier.",
+            "example": "resync_table_warning"
+          },
+          "title": {
+            "type": "string",
+            "description": "Human-readable warning title.",
+            "example": "Resync Table Warning"
           },
           "message": {
             "type": "string",
-            "description": "A human-readable label describing the condition. For example: Reconnect, Resync Table Warning."
-          },
-          "error_message": {
-            "type": "string",
-            "description": "Additional error details extracted from the warning",
-            "example": "Connection refused"
+            "description": "Human-readable plain-text description of the warning with remediation guidance.",
+            "example": "Fivetran has detected that the following tables must be re-synced."
           },
           "created_at": {
             "type": "string",
-            "description": "ISO 8601 timestamp when the warning was created",
+            "description": "ISO 8601 timestamp of the most recent occurrence of this warning type for the connection.",
             "format": "date-time",
             "example": "2024-03-17T12:31:40.870504Z"
-          }
-        }
-      },
-      "ConnectionWarningsResponse": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "description": "Array of warnings grouped by destination table",
-            "items": {
-              "$ref": "#/components/schemas/TableWarnings"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "description": "Pagination cursor for the next page of results",
-            "example": "next_cursor_value"
-          }
-        }
-      },
-      "TableWarnings": {
-        "required": [
-          "warnings"
-        ],
-        "type": "object",
-        "properties": {
-          "schema": {
-            "type": "string",
-            "description": "The destination schema name. Omitted for warnings that are not scoped to a specific table.",
-            "example": "my_schema"
-          },
-          "table": {
-            "type": "string",
-            "description": "The destination table name. Omitted for warnings that are not scoped to a specific table.",
-            "example": "my_table"
-          },
-          "warnings": {
-            "type": "array",
-            "description": "List of warnings for this table",
-            "items": {
-              "$ref": "#/components/schemas/ConnectionWarningItem"
-            }
           }
         }
       },
@@ -14105,13 +14643,6 @@
               }
             ]
           },
-          "config": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            },
-            "description": "The connection setup configuration."
-          },
           "schedule": {
             "$ref": "#/components/schemas/ConnectorSchedule"
           },
@@ -14128,7 +14659,12 @@
           },
           "connected_by": {
             "type": "string",
-            "description": "The unique identifier of the user who has created the connection in your account.",
+            "description": "The unique identifier of the user who most recently set up or edited the connection. Shown as **Last edited by** on the connection's Settings page in the Fivetran dashboard.",
+            "example": "user_id"
+          },
+          "created_by": {
+            "type": "string",
+            "description": "The unique identifier of the user who originally created the connection. Shown as **First connected by** on the connection's Settings page in the Fivetran dashboard. Unlike `connected_by`, this value doesn't change when the connection is edited. `null` if the creating user is unknown.",
             "example": "user_id"
           },
           "created_at": {
@@ -14239,6 +14775,9 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "data_checks": {
+            "type": "boolean"
           }
         }
       },
@@ -14289,6 +14828,26 @@
           }
         }
       },
+      "ConnectorSyncTriggerResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "description": "The result of starting a connection sync. Available values are:\n- `STARTED` – the sync started successfully.\n- `PAUSED` – the sync has not started because the connection is paused.\n- `INCOMPLETE` – the sync has not started because the connection setup is incomplete.\n- `ALREADY_RUNNING` – the sync has not started because it is already running.\n- `NOT_STARTED` – the sync has not started without a specific reason.",
+            "example": "STARTED",
+            "enum": [
+              "STARTED",
+              "PAUSED",
+              "INCOMPLETE",
+              "ALREADY_RUNNING",
+              "NOT_STARTED"
+            ]
+          }
+        }
+      },
       "DropColumnSchemaRequest": {
         "required": [
           "tables"
@@ -14303,7 +14862,7 @@
                 "$ref": "#/components/schemas/DropColumnsTableRequest"
               }
             },
-            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config. Table names are case-sensitive; an incorrect case results in an HTTP 404 error."
+            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config, not `name_in_destination`. Table names are case-sensitive. In a request body, a key that matches no existing table is ignored and the request still succeeds, so check the response to confirm the change was applied."
           }
         }
       },
@@ -14321,7 +14880,7 @@
                 "$ref": "#/components/schemas/DropColumnSchemaRequest"
               }
             },
-            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error."
+            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not `name_in_destination`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied."
           }
         }
       },
@@ -14333,7 +14892,7 @@
         "properties": {
           "columns": {
             "type": "array",
-            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config. Column names are case-sensitive; an incorrect case results in an HTTP 404 error. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync.",
+            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config, not `name_in_destination`. Column names are case-sensitive. In a request body, a key that matches no existing column is saved as a new column config and the request still succeeds. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync.",
             "items": {
               "type": "string"
             }
@@ -14348,16 +14907,18 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "The boolean value specifying whether the sync for the table into the destination is enabled.",
+            "description": "The boolean value specifying whether the sync for the column into the destination is enabled.",
             "example": true
           },
           "hashed": {
             "type": "boolean",
-            "description": "The boolean value specifying whether a column should be hashed",
+            "description": "The boolean value specifying whether a column should be hashed.",
             "example": false
           },
           "is_primary_key": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The boolean value specifying whether the column is part of the table's primary key. Supported only for connectors that support primary key selection. For other connectors, setting this field returns an HTTP 400 error, and the field is omitted from the response.",
+            "example": false
           },
           "target_data_type": {
             "type": "string",
@@ -14488,7 +15049,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "The boolean value specifying whether the sync for the table into the destination is enabled.",
+            "description": "The boolean value specifying whether the sync for the schema into the destination is enabled.",
             "example": true
           },
           "tables": {
@@ -14496,7 +15057,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/TableUpdateRequest"
             },
-            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config. Table names are case-sensitive; an incorrect case results in an HTTP 404 error."
+            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config, not `name_in_destination`. Table names are case-sensitive. In a request body, a key that matches no existing table is ignored and the request still succeeds, so check the response to confirm the change was applied."
           }
         }
       },
@@ -14511,7 +15072,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/SchemaUpdateRequest"
             },
-            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not `name_in_destination`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied.",
             "example": {
               "schema_name": {
                 "enabled": true,
@@ -14556,7 +15117,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/ColumnUpdateRequest"
             },
-            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config. Column names are case-sensitive; an incorrect case results in an HTTP 404 error. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
+            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config, not `name_in_destination`. Column names are case-sensitive. In a request body, a key that matches no existing column is saved as a new column config and the request still succeeds. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
           },
           "sync_mode": {
             "type": "string",
@@ -14614,7 +15175,7 @@
         "properties": {
           "exclude_mode": {
             "type": "string",
-            "description": "Specifies whether all schemas and tables will be enabled or disabled in the standard config. By specifying the `exclude_mode` parameter value, you can enable or disable syncing for all schemas and tables when reloading the connection schema config.\n\nWhen the default `PRESERVE` value is set, all selected schemas and tables in the standard config preserve their state.\n\nWhen the `EXCLUDE` value is set, the columns that haven't been updated by user yet are not excluded from the sync. Such columns may be present in the source and not displayed in the response, but they are considered to be included in the sync by default. If you enable syncing of their table, then all of these columns from the source will be synced in the next sync cycle. See also [Troubleshooting: How to enable syncs only for the columns you need](https://fivetran.com/docs/rest-api/tutorials/enable-sync-for-columns-you-need).\n",
+            "description": "Specifies whether all schemas and tables will be enabled or disabled in the standard config. By specifying the `exclude_mode` parameter value, you can enable or disable syncing for all schemas and tables when reloading the connection schema config.\n\nWhen the default `PRESERVE` value is set, all selected schemas and tables in the standard config preserve their state.\n\nWhen the `EXCLUDE` value is set, syncing is disabled for all schemas and tables, and for every column listed in the connection schema config (the columns displayed in the response), overwriting their previous `enabled` values. Items that can't be disabled, such as primary key columns, keep their state. Columns that are not listed in the config are not changed and follow the `schema_change_handling` setting: with `ALLOW_ALL` or `ALLOW_COLUMNS`, they are synced once you enable their schema and table; with `BLOCK_ALL`, they stay excluded until you enable them explicitly. See also [Troubleshooting: How to enable syncs only for the columns you need](https://fivetran.com/docs/rest-api/tutorials/enable-sync-for-columns-you-need).\n",
             "example": "PRESERVE"
           }
         }
@@ -14627,7 +15188,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/SchemaUpdateRequest"
             },
-            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error.",
+            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not `name_in_destination`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied.",
             "example": {
               "schema_name": {
                 "enabled": true,
@@ -14672,24 +15233,26 @@
         "properties": {
           "name_in_destination": {
             "type": "string",
-            "description": "The schema name within your destination in accordance with Fivetran conventional rules",
+            "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
             "example": "column_name_in_destination"
           },
           "enabled": {
             "type": "boolean",
-            "description": "The boolean value specifying whether the sync for the table into the destination is enabled.",
+            "description": "The boolean value specifying whether the sync for the column into the destination is enabled.",
             "example": true
           },
           "hashed": {
             "type": "boolean",
-            "description": "The boolean value specifying whether a column should be hashed",
+            "description": "The boolean value specifying whether a column should be hashed.",
             "example": false
           },
           "enabled_patch_settings": {
             "$ref": "#/components/schemas/ColumnEnabledPatchSettings"
           },
           "is_primary_key": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The boolean value specifying whether the column is part of the table's primary key. Supported only for connectors that support primary key selection. For other connectors, setting this field returns an HTTP 400 error, and the field is omitted from the response.",
+            "example": false
           },
           "target_data_type": {
             "type": "string",
@@ -14712,7 +15275,7 @@
           "reason": {
             "type": "string",
             "description": "The additional message indicating the reason why the enabled property cannot be updated. This field appears in the response only when the reason_code value is OTHER",
-            "example": "..."
+            "example": "This is a system-generated column"
           },
           "reason_code": {
             "type": "string",
@@ -14736,12 +15299,12 @@
         "properties": {
           "name_in_destination": {
             "type": "string",
-            "description": "The schema name within your destination in accordance with Fivetran conventional rules",
+            "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
             "example": "schema_name_in_destination"
           },
           "enabled": {
             "type": "boolean",
-            "description": "The boolean value specifying whether the sync for the table into the destination is enabled.",
+            "description": "The boolean value specifying whether the sync for the schema into the destination is enabled.",
             "example": true
           },
           "tables": {
@@ -14752,7 +15315,7 @@
                 "$ref": "#/components/schemas/TableConfigResponse"
               }
             },
-            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config. Table names are case-sensitive; an incorrect case results in an HTTP 404 error."
+            "description": "The set of tables within your database schema config. Each key is the table name as stored in the connection schema config, not `name_in_destination`. Table names are case-sensitive. In a request body, a key that matches no existing table is ignored and the request still succeeds, so check the response to confirm the change was applied."
           }
         }
       },
@@ -14776,7 +15339,7 @@
                 "$ref": "#/components/schemas/SchemaConfigResponse"
               }
             },
-            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config. Schema names are case-sensitive; an incorrect case results in an HTTP 404 error."
+            "description": "The set of schemas within your connection schema config. Each key is the schema name as stored in the connection schema config, not `name_in_destination`. Schema names are case-sensitive. In a request body, a key that matches no existing schema is ignored and the request still succeeds, so check the response to confirm the change was applied."
           },
           "row_filtering_supported": {
             "type": "boolean",
@@ -14818,7 +15381,7 @@
           },
           "name_in_destination": {
             "type": "string",
-            "description": "The schema name within your destination in accordance with Fivetran conventional rules",
+            "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
             "example": "table_name_in_destination"
           },
           "enabled": {
@@ -14834,7 +15397,7 @@
                 "$ref": "#/components/schemas/ColumnConfigResponse"
               }
             },
-            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config. Column names are case-sensitive; an incorrect case results in an HTTP 404 error. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
+            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config, not `name_in_destination`. Column names are case-sensitive. In a request body, a key that matches no existing column is saved as a new column config and the request still succeeds. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
           },
           "enabled_patch_settings": {
             "$ref": "#/components/schemas/TableEnabledPatchSettings"
@@ -14906,14 +15469,16 @@
                 "$ref": "#/components/schemas/ColumnConfigResponse"
               }
             },
-            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config. Column names are case-sensitive; an incorrect case results in an HTTP 404 error. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
+            "description": "The set of columns within your table schema config. Each key is the column name as stored in the connection schema config, not `name_in_destination`. Column names are case-sensitive. In a request body, a key that matches no existing column is saved as a new column config and the request still succeeds. The `columns` object in the response contains the columns whose `enabled` value has been set by the user after the initial sync."
           }
         }
       },
       "ConnectorSdkPackageResponse": {
         "required": [
+          "connection_ids",
           "created_at",
           "created_by",
+          "download_enabled",
           "id",
           "last_updated_by",
           "updated_at"
@@ -14925,20 +15490,28 @@
             "description": "The unique identifier for the Connector SDK package.",
             "example": "package_id"
           },
-          "connection_id": {
-            "type": "string",
-            "description": "The connection identifier associated with this package. Each package can only be associated with one connection at a time. Returns null if the package is not yet associated with any connection.",
-            "example": "connection_id"
+          "connection_ids": {
+            "type": "array",
+            "description": "The connection identifiers associated with this package. Empty if the package is not yet associated with any connection.",
+            "example": [
+              "connection_id"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "x-terraform-ignore": "connections that use the package; set on the connection, not on the package"
           },
           "created_by": {
             "type": "string",
             "description": "The unique identifier of the user who created the package.",
-            "example": "user_id"
+            "example": "user_id",
+            "x-terraform-ignore": "Readonly audit field"
           },
           "last_updated_by": {
             "type": "string",
             "description": "The unique identifier of the user who last updated the package.",
-            "example": "user_id"
+            "example": "user_id",
+            "x-terraform-ignore": "Readonly audit field"
           },
           "created_at": {
             "type": "string",
@@ -14956,6 +15529,12 @@
             "type": "string",
             "description": "The SHA-256 hash of the uploaded package file. Used for integrity verification and change detection.",
             "example": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+          },
+          "download_enabled": {
+            "type": "boolean",
+            "description": "Indicates whether the package code can be downloaded. Defaults to `true`. If `false`, the package author has disabled code download; the package can't be downloaded from the Fivetran dashboard, and the [Download Connector SDK package endpoint](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connector-sdk/download-connector-sdk-package) returns an HTTP 403 error.",
+            "example": true,
+            "x-terraform-ignore": "read from the uploaded package's pyproject metadata; Terraform manages the package file through file_path"
           }
         }
       },
@@ -15056,7 +15635,7 @@
           "icon_url": {
             "type": "string",
             "description": "The icon resource URL",
-            "example": "https://fivetran.com/integrations/google_ads/resources/google-ads.png"
+            "example": "https://fivetran.com/integrations/google_ads/resources/google-ads.svg"
           },
           "link_to_docs": {
             "type": "string",
@@ -15097,6 +15676,9 @@
             "type": "string",
             "description": "The date (yyyy-MM-dd) the connector status was updated to the current availability status",
             "format": "date-time"
+          },
+          "supports_schema_reload": {
+            "type": "boolean"
           },
           "external_secrets_keys_config": {
             "type": "object"
@@ -15163,7 +15745,7 @@
           "icon_url": {
             "type": "string",
             "description": "The icon resource URL",
-            "example": "https://fivetran.com/integrations/google_ads/resources/google-ads.png"
+            "example": "https://fivetran.com/integrations/google_ads/resources/google-ads.svg"
           },
           "link_to_docs": {
             "type": "string",
@@ -15204,6 +15786,9 @@
             "type": "string",
             "description": "The date (yyyy-MM-dd) the connector status was updated to the current availability status",
             "format": "date-time"
+          },
+          "supports_schema_reload": {
+            "type": "boolean"
           }
         }
       },
@@ -15270,7 +15855,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -15417,7 +16004,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -15578,7 +16167,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -15651,7 +16242,8 @@
           "local_processing_agent_id": {
             "type": "string",
             "description": "(Deprecated) The unique identifier for the hybrid deployment agent within the Fivetran system",
-            "example": "local_processing_agent_id"
+            "example": "local_processing_agent_id",
+            "x-terraform-ignore": "deprecated alias of hybrid_deployment_agent_id, which fivetran_destination_v2 already covers"
           },
           "hybrid_deployment_agent_id": {
             "type": "string",
@@ -15665,14 +16257,16 @@
           },
           "external_secrets_manager_id": {
             "type": "string",
-            "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Destination service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#destinations) External Secrets Manager feature to use this field."
+            "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Destination service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#destinations) External Secrets Manager feature to use this field.",
+            "x-terraform-ignore": "not yet covered by the Terraform provider; review for future inclusion"
           },
           "setup_tests": {
             "type": "array",
             "description": "Setup tests results for this destination",
             "items": {
               "$ref": "#/components/schemas/SetupTestResultResponse"
-            }
+            },
+            "x-terraform-ignore": "setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state"
           },
           "config": {
             "type": "object",
@@ -15752,7 +16346,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -15825,7 +16421,8 @@
           "local_processing_agent_id": {
             "type": "string",
             "description": "(Deprecated) The unique identifier for the hybrid deployment agent within the Fivetran system",
-            "example": "local_processing_agent_id"
+            "example": "local_processing_agent_id",
+            "x-terraform-ignore": "deprecated alias of hybrid_deployment_agent_id, which fivetran_destination_v2 already covers"
           },
           "hybrid_deployment_agent_id": {
             "type": "string",
@@ -15839,7 +16436,8 @@
           },
           "external_secrets_manager_id": {
             "type": "string",
-            "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Destination service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#destinations) External Secrets Manager feature to use this field."
+            "description": "The unique identifier of the [External Secrets Manager](https://fivetran.com/docs/rest-api/api-reference/external-secrets-managers) instance. Destination service must [support](https://fivetran.com/docs/core-concepts/features/external-secret-managers#destinations) External Secrets Manager feature to use this field.",
+            "x-terraform-ignore": "not yet covered by the Terraform provider; review for future inclusion"
           }
         }
       },
@@ -16065,7 +16663,8 @@
           "active": {
             "type": "boolean",
             "description": "The field indicates if the user is an active Fivetran account user.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "set through SCIM provisioning, not the REST API"
           },
           "given_name": {
             "type": "string",
@@ -16096,12 +16695,14 @@
             "enum": [
               "REGULAR_USER",
               "SERVICE_ACCOUNT"
-            ]
+            ],
+            "x-terraform-ignore": "user_type is not a public input yet (hidden on create); review for inclusion when it is"
           },
           "has_api_key": {
             "type": "boolean",
             "description": "Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "reported by the server, not user-managed configuration"
           }
         }
       },
@@ -16226,17 +16827,20 @@
           "version": {
             "type": "string",
             "description": "Version of the Hybrid Deployment Agent",
-            "example": "version"
+            "example": "version",
+            "x-terraform-ignore": "agent version reported by the running agent"
           },
           "enabled": {
             "type": "boolean",
             "description": "The boolean value specifying whether the Hybrid Deployment Agent is enabled.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "agent state managed by Fivetran, not set through the create request"
           },
           "online": {
             "type": "boolean",
             "description": "The boolean value specifying whether the Hybrid Deployment Agent is online.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "agent connectivity state reported by the server"
           },
           "files": {
             "$ref": "#/components/schemas/HybridDeploymentAgentFilesResponse"
@@ -16265,7 +16869,8 @@
           "created_by": {
             "type": "string",
             "description": "The actor who created the Hybrid Deployment Agent",
-            "example": "created_by"
+            "example": "created_by",
+            "x-terraform-ignore": "Readonly audit field"
           },
           "deployment_type": {
             "type": "string",
@@ -16282,13 +16887,15 @@
             "type": "string",
             "description": "Time when this Hybrid Deployment Agent was updated.",
             "format": "date-time",
-            "example": "2024-12-01T15:43:29.013729Z"
+            "example": "2024-12-01T15:43:29.013729Z",
+            "x-terraform-ignore": "timestamp reported by the server, not user-managed configuration"
           },
           "last_used_at": {
             "type": "string",
             "description": "The time this Hybrid Deployment Agent was last used.",
             "format": "date-time",
-            "example": "2024-12-01T15:43:29.013729Z"
+            "example": "2024-12-01T15:43:29.013729Z",
+            "x-terraform-ignore": "timestamp reported by the server, not user-managed configuration"
           }
         }
       },
@@ -16369,23 +16976,27 @@
           "version": {
             "type": "string",
             "description": "Version of the Hybrid Deployment Agent",
-            "example": "version"
+            "example": "version",
+            "x-terraform-ignore": "agent version reported by the running agent"
           },
           "enabled": {
             "type": "boolean",
             "description": "The boolean value specifying whether the Hybrid Deployment Agent is enabled.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "agent state managed by Fivetran, not set through the create request"
           },
           "online": {
             "type": "boolean",
             "description": "The boolean value specifying whether the Hybrid Deployment Agent is online.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "agent connectivity state reported by the server"
           },
           "usage": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HybridDeploymentAgentUsageResponse"
-            }
+            },
+            "x-terraform-ignore": "connections and destinations that use the agent; set on those resources"
           },
           "display_name": {
             "type": "string",
@@ -16406,7 +17017,8 @@
           "created_by": {
             "type": "string",
             "description": "The actor who created the Hybrid Deployment Agent",
-            "example": "created_by"
+            "example": "created_by",
+            "x-terraform-ignore": "Readonly audit field"
           },
           "deployment_type": {
             "type": "string",
@@ -16423,13 +17035,15 @@
             "type": "string",
             "description": "Time when this Hybrid Deployment Agent was updated.",
             "format": "date-time",
-            "example": "2024-12-01T15:43:29.013729Z"
+            "example": "2024-12-01T15:43:29.013729Z",
+            "x-terraform-ignore": "timestamp reported by the server, not user-managed configuration"
           },
           "last_used_at": {
             "type": "string",
             "description": "The time this Hybrid Deployment Agent was last used.",
             "format": "date-time",
-            "example": "2024-12-01T15:43:29.013729Z"
+            "example": "2024-12-01T15:43:29.013729Z",
+            "x-terraform-ignore": "timestamp reported by the server, not user-managed configuration"
           }
         }
       },
@@ -16560,7 +17174,8 @@
             "description": "Results of the most recent setup test run.",
             "items": {
               "$ref": "#/components/schemas/SetupTestResultResponse"
-            }
+            },
+            "x-terraform-ignore": "setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state"
           },
           "config": {
             "type": "object",
@@ -16645,6 +17260,144 @@
             "type": "boolean",
             "description": "When `true`, Fivetran runs setup tests immediately after creating or updating the log service and returns the results in the `setup_tests` field of the response. Defaults to `false`.",
             "example": false
+          }
+        }
+      },
+      "LogServiceMetadataResponse": {
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The log service type identifier within the Fivetran system",
+            "example": "datadog_log"
+          },
+          "name": {
+            "type": "string",
+            "description": "The log service name within the Fivetran system",
+            "example": "Datadog"
+          },
+          "type": {
+            "type": "string",
+            "description": "The log service type",
+            "example": "Log",
+            "enum": [
+              "Log"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "The description characterizing the purpose of the log service",
+            "example": "Datadog is a monitoring and analytics platform"
+          },
+          "icons": {
+            "type": "array",
+            "description": "The set of additional icon resource URLs in different formats (.svg, .png). Updating this list is not a breaking change. The set of icon URLs or the icons themselves may be changed",
+            "items": {
+              "type": "string"
+            }
+          },
+          "config": {
+            "type": "object",
+            "description": "Metadata for configuration fields. Returned only by the endpoint for a specified log service type"
+          },
+          "icon_url": {
+            "type": "string",
+            "description": "The icon resource URL",
+            "example": "https://fivetran.com/integrations/datadog_log/resources/datadog.png"
+          },
+          "link_to_docs": {
+            "type": "string",
+            "description": "The link to the log service documentation",
+            "example": "https://fivetran.com/docs/logs/datadog"
+          },
+          "service_status": {
+            "type": "string",
+            "description": "The current availability status of the log service",
+            "example": "general_availability",
+            "enum": [
+              "general_availability",
+              "beta",
+              "private_preview",
+              "sunset",
+              "development"
+            ]
+          },
+          "service_status_updated_at": {
+            "type": "string",
+            "description": "The date (yyyy-MM-dd) the log service status was updated to the current availability status",
+            "format": "date-time"
+          }
+        }
+      },
+      "LogServiceMetadataResponseShort": {
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The log service type identifier within the Fivetran system",
+            "example": "datadog_log"
+          },
+          "name": {
+            "type": "string",
+            "description": "The log service name within the Fivetran system",
+            "example": "Datadog"
+          },
+          "type": {
+            "type": "string",
+            "description": "The log service type",
+            "example": "Log",
+            "enum": [
+              "Log"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "The description characterizing the purpose of the log service",
+            "example": "Datadog is a monitoring and analytics platform"
+          },
+          "icons": {
+            "type": "array",
+            "description": "The set of additional icon resource URLs in different formats (.svg, .png). Updating this list is not a breaking change. The set of icon URLs or the icons themselves may be changed",
+            "items": {
+              "type": "string"
+            }
+          },
+          "icon_url": {
+            "type": "string",
+            "description": "The icon resource URL",
+            "example": "https://fivetran.com/integrations/datadog_log/resources/datadog.png"
+          },
+          "link_to_docs": {
+            "type": "string",
+            "description": "The link to the log service documentation",
+            "example": "https://fivetran.com/docs/logs/datadog"
+          },
+          "service_status": {
+            "type": "string",
+            "description": "The current availability status of the log service",
+            "example": "general_availability",
+            "enum": [
+              "general_availability",
+              "beta",
+              "private_preview",
+              "sunset",
+              "development"
+            ]
+          },
+          "service_status_updated_at": {
+            "type": "string",
+            "description": "The date (yyyy-MM-dd) the log service status was updated to the current availability status",
+            "format": "date-time"
           }
         }
       },
@@ -16733,7 +17486,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -16845,7 +17600,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -16888,7 +17645,8 @@
             "example": "example.host.com"
           },
           "account_id": {
-            "type": "string"
+            "type": "string",
+            "x-terraform-ignore": "owning account, derived from the API key, not user-managed configuration"
           },
           "cloud_provider": {
             "type": "string",
@@ -16919,7 +17677,8 @@
           "resource_upstream_status": {
             "type": "string",
             "description": "The upstream status of the PrivateLink resource as reported by the cloud provider.",
-            "example": "IDLE"
+            "example": "IDLE",
+            "x-terraform-ignore": "upstream resource status reported by the server"
           },
           "config": {
             "type": "object",
@@ -16981,7 +17740,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -16993,9 +17754,7 @@
           "agent_id",
           "auth_token",
           "client_cert",
-          "client_private_key",
-          "orchestrator_host",
-          "orchestrator_port"
+          "client_private_key"
         ],
         "type": "object",
         "properties": {
@@ -17019,14 +17778,25 @@
             "description": "Client private key.",
             "example": "client_private_key"
           },
+          "gateway_host": {
+            "type": "string",
+            "description": "The hostname that the Proxy Agent uses to connect to the Fivetran Platform Gateway. This field appears in the response only when regenerating secrets for an agent running version 1.2.11 or later.",
+            "example": "gateway.fivetran.com"
+          },
+          "gateway_port": {
+            "type": "integer",
+            "description": "The port that the Proxy Agent uses to connect to the Fivetran Platform Gateway. This field appears in the response only when regenerating secrets for an agent running version 1.2.11 or later.",
+            "format": "int32",
+            "example": 443
+          },
           "orchestrator_host": {
             "type": "string",
-            "description": "The hostname that the Proxy Agent uses to connect to the Fivetran orchestrator.",
+            "description": "Deprecated. Use `gateway_host` for agents running version 1.2.11 or later. The hostname that the Proxy Agent uses to connect to the Fivetran Platform Gateway. This field appears in the response instead of `gateway_host` when creating an agent, or when regenerating secrets for an agent running a version earlier than 1.2.11 or whose version is unknown.",
             "example": "orchestrator.fivetran.com"
           },
           "orchestrator_port": {
             "type": "integer",
-            "description": "The port that the Proxy Agent uses to connect to the Fivetran orchestrator.",
+            "description": "Deprecated. Use `gateway_port` for agents running version 1.2.11 or later. The port that the Proxy Agent uses to connect to the Fivetran Platform Gateway. This field appears in the response instead of `gateway_port` when creating an agent, or when regenerating secrets for an agent running a version earlier than 1.2.11 or whose version is unknown.",
             "format": "int32",
             "example": 443
           }
@@ -17063,7 +17833,8 @@
           "account_id": {
             "type": "string",
             "description": "Fivetran Account ID.",
-            "example": "account_id"
+            "example": "account_id",
+            "x-terraform-ignore": "owning account, derived from the API key, not user-managed configuration"
           },
           "registered_at": {
             "type": "string",
@@ -17116,7 +17887,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -17134,7 +17907,8 @@
           "version": {
             "type": "string",
             "description": "The version of the proxy agent.",
-            "example": "1.0.0"
+            "example": "1.0.0",
+            "x-terraform-ignore": "agent version reported by the running agent"
           },
           "status": {
             "type": "string",
@@ -17144,14 +17918,16 @@
               "NOT_FOUND",
               "CONNECTED",
               "NOT_CONNECTED"
-            ]
+            ],
+            "x-terraform-ignore": "agent connectivity state reported by the server"
           },
           "usage": {
             "type": "array",
             "description": "List of source connections and destinations using this proxy agent.",
             "items": {
               "$ref": "#/components/schemas/ProxyAgentUsageResponse"
-            }
+            },
+            "x-terraform-ignore": "connections that use the agent; set on those connections"
           }
         }
       },
@@ -17176,7 +17952,8 @@
           "account_id": {
             "type": "string",
             "description": "Fivetran Account ID.",
-            "example": "account_id"
+            "example": "account_id",
+            "x-terraform-ignore": "owning account, derived from the API key, not user-managed configuration"
           },
           "registered_at": {
             "type": "string",
@@ -17229,7 +18006,9 @@
               "AZURE_JAPANEAST",
               "AZURE_CENTRALINDIA",
               "AZURE_GERMANYWESTCENTRAL",
+              "AZURE_WESTUS2",
               "AZURE_WESTUS3",
+              "AZURE_SOUTHCENTRALUS",
               "AZURE_SWITZERLANDNORTH",
               "AZURE_KOREACENTRAL"
             ]
@@ -17247,7 +18026,8 @@
           "version": {
             "type": "string",
             "description": "The version of the proxy agent.",
-            "example": "1.0.0"
+            "example": "1.0.0",
+            "x-terraform-ignore": "agent version reported by the running agent"
           },
           "status": {
             "type": "string",
@@ -17257,7 +18037,8 @@
               "NOT_FOUND",
               "CONNECTED",
               "NOT_CONNECTED"
-            ]
+            ],
+            "x-terraform-ignore": "agent connectivity state reported by the server"
           },
           "connector_count": {
             "type": "integer",
@@ -17301,14 +18082,14 @@
               "DESTINATION"
             ],
             "items": {
-              "type": "string"
-            },
-            "enum": [
-              "ACCOUNT",
-              "DESTINATION",
-              "CONNECTOR",
-              "TEAM"
-            ]
+              "type": "string",
+              "enum": [
+                "ACCOUNT",
+                "DESTINATION",
+                "CONNECTOR",
+                "TEAM"
+              ]
+            }
           },
           "is_custom": {
             "type": "boolean",
@@ -17717,6 +18498,7 @@
         "type": "object",
         "properties": {
           "name": {
+            "minLength": 1,
             "type": "string",
             "description": "The name of the team within your account",
             "example": "Team Title"
@@ -17908,7 +18690,7 @@
           },
           "run_tests": {
             "type": "boolean",
-            "description": "The boolean flag specifies if the project should be tested after creation or update operation"
+            "description": "The boolean flag defining if the project should be tested after creation or update operation"
           },
           "project_config": {
             "type": "object",
@@ -17950,6 +18732,14 @@
                   "type": "string",
                   "description": ""
                 }
+              },
+              "use_latest_patch_version": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the project should run on the latest patch version of its dbt minor version. The value `false` requires a full `dbt_version`, for example `1.10.20`. The default value is `true`. This field is in Private Preview"
+              },
+              "should_run_dbt_deps": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the `dbt deps` command should install the dbt packages before each transformation run. The default value is `true`"
               }
             }
           }
@@ -17960,12 +18750,20 @@
         "properties": {
           "run_tests": {
             "type": "boolean",
-            "description": "The boolean flag specifies if the project should be tested after creation or update operation"
+            "description": "The boolean flag defining if the project should be tested after creation or update operation"
           },
           "project_config": {
             "type": "object",
             "description": "Depends on `type` (DBT_CORE).",
             "properties": {
+              "dbt_version": {
+                "type": "string",
+                "description": "The version of dbt that should run the project"
+              },
+              "git_remote_url": {
+                "type": "string",
+                "description": "The Git remote URL of your dbt project"
+              },
               "folder_path": {
                 "type": "string",
                 "description": "The path to the folder in the Git repo where your dbt project is stored."
@@ -17990,6 +18788,14 @@
                   "type": "string",
                   "description": ""
                 }
+              },
+              "use_latest_patch_version": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the project should run on the latest patch version of its dbt minor version. The value `false` requires a full `dbt_version`, for example `1.10.20`. The default value is `true`. This field is in Private Preview"
+              },
+              "should_run_dbt_deps": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the `dbt deps` command should install the dbt packages before each transformation run. The default value is `true`"
               }
             }
           }
@@ -18043,7 +18849,8 @@
             "description": "The setup tests results",
             "items": {
               "$ref": "#/components/schemas/SetupTestResultResponse"
-            }
+            },
+            "x-terraform-ignore": "setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state"
           },
           "project_config": {
             "type": "object",
@@ -18085,6 +18892,14 @@
                   "type": "string",
                   "description": ""
                 }
+              },
+              "use_latest_patch_version": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the project should run on the latest patch version of its dbt minor version. The value `false` requires a full `dbt_version`, for example `1.10.20`. The default value is `true`. This field is in Private Preview"
+              },
+              "should_run_dbt_deps": {
+                "type": "boolean",
+                "description": "The boolean flag defining if the `dbt deps` command should install the dbt packages before each transformation run. The default value is `true`"
               },
               "public_key": {
                 "type": "string",
@@ -18175,7 +18990,7 @@
               },
               "connection_ids": {
                 "type": "array",
-                "description": "The list of connection IDs that the Quickstart transformation depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`)  with smart syncing enabled (`smart_syncing: true`). This is also used to auto-detect `package_name` if it is not provided. This field should not be used for Transformations for dbt.",
+                "description": "The list of connection IDs that the Quickstart transformation depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`) with smart syncing enabled (`smart_syncing: true`). A connection with a custom connection time zone can't be included in this list for Quickstart transformations with integrated or custom schedules with smart syncing enabled. This is also used to auto-detect `package_name` if it is not provided. This field should not be used for Transformations for dbt.",
                 "items": {
                   "type": "string",
                   "description": ""
@@ -18196,6 +19011,10 @@
               "group_id": {
                 "type": "string",
                 "description": "The destination group identifier to run the Quickstart transformation against. Required only when it differs from the connections' own group, for example, when the connections land data through Managed Data Lake Service (MDLS) and this group is linked to it. Defaults to the connections' own group."
+              },
+              "schema_name": {
+                "type": "string",
+                "description": "The base name of the destination schemas that the Quickstart transformation writes to. It is not a schema itself: Fivetran adds a suffix to it, writing staging and intermediate models to `<schema_name>_staging` and output models to `<schema_name>_reports`. For example, `hubspot` creates the `hubspot_staging` and `hubspot_reports` schemas. Transformations created before this naming scheme may use different schema names until `schema_name` is changed. The name must start with a letter or underscore, contain only letters, digits, and underscores, and leave room for the suffix within the destination's schema name length limit."
               }
             }
           }
@@ -18263,7 +19082,7 @@
           "connection_ids": {
             "uniqueItems": true,
             "type": "array",
-            "description": "The list of connection IDs that the Transformation for dbt depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`)  with smart syncing enabled (`smart_syncing: true`). These connections must belong to the same group as the dbt project. This field should not be used for Quickstart transformations.",
+            "description": "The list of connection IDs that the Transformation for dbt depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`) with smart syncing enabled (`smart_syncing: true`). A connection with a custom connection time zone can't be included. These connections must belong to the same group as the dbt project. This field should not be used for Quickstart transformations.",
             "example": [
               "connection_id"
             ],
@@ -18350,6 +19169,10 @@
               "group_id": {
                 "type": "string",
                 "description": "The destination group identifier to run the Quickstart transformation against. Required only when it differs from the connections' own group, for example, when the connections land data through Managed Data Lake Service (MDLS) and this group is linked to it. Defaults to the connections' own group."
+              },
+              "schema_name": {
+                "type": "string",
+                "description": "The base name of the destination schemas that the Quickstart transformation writes to. It is not a schema itself: Fivetran adds a suffix to it, writing staging and intermediate models to `<schema_name>_staging` and output models to `<schema_name>_reports`. For example, `hubspot` creates the `hubspot_staging` and `hubspot_reports` schemas. Transformations created before this naming scheme may use different schema names until `schema_name` is changed. The name must start with a letter or underscore, contain only letters, digits, and underscores, and leave room for the suffix within the destination's schema name length limit."
               }
             }
           }
@@ -18385,7 +19208,8 @@
               "FAILED",
               "BLOCKED",
               "CANCELED",
-              "PARTIALLY_SUCCEEDED"
+              "PARTIALLY_SUCCEEDED",
+              "RESCHEDULED"
             ]
           },
           "schedule": {
@@ -18425,13 +19249,15 @@
             "type": "string",
             "description": "The timestamp when the transformation was started last time",
             "format": "date-time",
-            "example": "2024-01-02T00:00:00.000001Z"
+            "example": "2024-01-02T00:00:00.000001Z",
+            "x-terraform-ignore": "run timestamp reported by the server, not user-managed configuration"
           },
           "last_ended_at": {
             "type": "string",
             "description": "The timestamp when the transformation was ended last time",
             "format": "date-time",
-            "example": "2024-01-02T00:00:00.000001Z"
+            "example": "2024-01-02T00:00:00.000001Z",
+            "x-terraform-ignore": "run timestamp reported by the server, not user-managed configuration"
           },
           "output_model_names": {
             "uniqueItems": true,
@@ -18477,7 +19303,7 @@
               },
               "connection_ids": {
                 "type": "array",
-                "description": "The list of connection IDs that the Quickstart transformation depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`)  with smart syncing enabled (`smart_syncing: true`). This is also used to auto-detect `package_name` if it is not provided. This field should not be used for Transformations for dbt.",
+                "description": "The list of connection IDs that the Quickstart transformation depends on when using the integrated schedule (`schedule_type: INTEGRATED`) or custom schedules (`schedule_type: TIME_OF_DAY` or `schedule_type: INTERVAL`) with smart syncing enabled (`smart_syncing: true`). A connection with a custom connection time zone can't be included in this list for Quickstart transformations with integrated or custom schedules with smart syncing enabled. This is also used to auto-detect `package_name` if it is not provided. This field should not be used for Transformations for dbt.",
                 "items": {
                   "type": "string",
                   "description": ""
@@ -18502,6 +19328,10 @@
               "group_id": {
                 "type": "string",
                 "description": "The destination group identifier to run the Quickstart transformation against. Required only when it differs from the connections' own group, for example, when the connections land data through Managed Data Lake Service (MDLS) and this group is linked to it. Defaults to the connections' own group."
+              },
+              "schema_name": {
+                "type": "string",
+                "description": "The base name of the destination schemas that the Quickstart transformation writes to. It is not a schema itself: Fivetran adds a suffix to it, writing staging and intermediate models to `<schema_name>_staging` and output models to `<schema_name>_reports`. For example, `hubspot` creates the `hubspot_staging` and `hubspot_reports` schemas. Transformations created before this naming scheme may use different schema names until `schema_name` is changed. The name must start with a letter or underscore, contain only letters, digits, and underscores, and leave room for the suffix within the destination's schema name length limit."
               }
             }
           }

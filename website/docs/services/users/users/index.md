@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the users resource in the fivetran users service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -68,7 +68,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="active" /></td>
     <td><code>boolean</code></td>
-    <td>The field indicates if the user is an active Fivetran account user.</td>
+    <td>The field indicates if the user is an active Fivetran account user. (x-terraform-ignore: set through SCIM provisioning, not the REST API)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -83,7 +83,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="has_api_key" /></td>
     <td><code>boolean</code></td>
-    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`.</td>
+    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`. (x-terraform-ignore: reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="invited" /></td>
@@ -113,7 +113,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="user_type" /></td>
     <td><code>string</code></td>
-    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT)</td>
+    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT, x-terraform-ignore: user_type is not a public input yet (hidden on create); review for inclusion when it is)</td>
 </tr>
 <tr>
     <td><CopyableCode code="verified" /></td>
@@ -152,7 +152,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="active" /></td>
     <td><code>boolean</code></td>
-    <td>The field indicates if the user is an active Fivetran account user.</td>
+    <td>The field indicates if the user is an active Fivetran account user. (x-terraform-ignore: set through SCIM provisioning, not the REST API)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -167,7 +167,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="has_api_key" /></td>
     <td><code>boolean</code></td>
-    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`.</td>
+    <td>Indicates whether the user has an assigned API key, including expired keys. Accepted values: `true` or `false`. (x-terraform-ignore: reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="invited" /></td>
@@ -197,7 +197,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="user_type" /></td>
     <td><code>string</code></td>
-    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT)</td>
+    <td>The type of user. Possible values: `REGULAR_USER`: A human user who can log in to the Fivetran dashboard and interact with the API, and `SERVICE_ACCOUNT`: A non-human identity for machine-to-machine API access that cannot log in to the dashboard. (REGULAR_USER, SERVICE_ACCOUNT) (example: SERVICE_ACCOUNT, x-terraform-ignore: user_type is not a public input yet (hidden on create); review for inclusion when it is)</td>
 </tr>
 <tr>
     <td><CopyableCode code="verified" /></td>
@@ -243,7 +243,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-email"><code>email</code></a>, <a href="#parameter-family_name"><code>family_name</code></a>, <a href="#parameter-given_name"><code>given_name</code></a></td>
     <td></td>
-    <td>Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;</td>
+    <td>Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;&lt;br /&gt;&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.&lt;br /&gt;</td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
@@ -391,7 +391,7 @@ AND has_api_key = '{{ has_api_key }}'
 >
 <TabItem value="create">
 
-Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;
+Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;&lt;br /&gt;&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.&lt;br /&gt;
 
 ```sql
 INSERT INTO fivetran.users.users (

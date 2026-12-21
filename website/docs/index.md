@@ -14,8 +14,9 @@ keywords:
   - cloud inventory
 description: Query, provision and manage Fivetran groups, destinations, connections, schema configuration, transformations, users, teams, roles and webhooks using SQL
 custom_edit_url: null
-image: /img/stackql-featured-image.png
+image: /img/stackql-fivetran-provider-featured-image.png
 id: 'provider-intro'
+softwareApplication: true
 ---
 
 import CopyableCode from '@site/src/components/CopyableCode/CopyableCode';
@@ -27,7 +28,7 @@ Query, provision and operate Fivetran using SQL - groups and destinations, conne
 :::info[Provider Summary] 
 
 total services: __15__  
-total resources: __45__  
+total resources: __48__  
 source project: __[stackql-provider-fivetran](https://github.com/stackql-registry/stackql-provider-fivetran)__  
 
 :::
@@ -104,7 +105,7 @@ DESCRIBE EXTENDED fivetran.connections.connections;
 - **`schema`, `start`, `end` and `limit` are SQL keywords.** Quote them when they are column or parameter names: `"schema"`, `"start"`, `"end"`, `"limit"`.
 - **Collections are paged for you.** Every list follows the API's cursor until the collection is exhausted. `"limit"` is the page size, not a row cap: add `WHERE "limit" = 1000` to ask for larger pages (the API default is 100, the maximum 1000) and so fewer calls. A SQL `LIMIT` is applied to the rows after they arrive and does not reduce the calls.
 - **StackQL reads at most 20 pages per query by default.** That is 2,000 rows at the default page size and 20,000 with `"limit" = 1000`. Start StackQL with `--http.response.pageLimit=-1` to remove the cap.
-- **Filters the API supports are pushed down.** `group_id` and `"schema"` on connections, `active` and `user_type` on users, `group_id`, `project_id` and `type` on transformations travel as query parameters; any other predicate is applied to the rows after they arrive.
+- **Filters the API supports are pushed down.** `group_id`, `"schema"`, `service` and `statuses` on connections, `active` and `user_type` on users, `group_id`, `project_id` and `type` on transformations travel as query parameters; any other predicate is applied to the rows after they arrive.
 - **Nested values are JSON.** `status`, `config`, `schedule` and similar columns are addressed with `json_extract`. When writing, pass an object or array as a JSON string (`'{"schema": "sales"}'`).
 - **List rows are summaries on five resources.** `destinations`, `log_services`, `connector_types`, `proxy_agents` and `transformation_projects` return more columns from the single read (`WHERE destination_id = ...`) than from the list - `config` on a destination is the usual one.
 - **`INSERT` and `UPDATE` can return the result.** Add `RETURNING id, ...` to get the created or updated row back in the same statement.

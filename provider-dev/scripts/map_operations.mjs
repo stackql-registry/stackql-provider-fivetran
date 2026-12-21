@@ -72,7 +72,8 @@ const RESOURCE_RULES = [
   { service: 'connections', re: /^\/connections\/\{\}\/move\/\{\}$/, resource: 'move_jobs' },
   { service: 'connections', re: /^\/connections\/\{\}\/state$/, resource: 'states' },
   { service: 'connections', re: /^\/connections\/\{\}\/sync-history$/, resource: 'sync_history' },
-  { service: 'connections', re: /^\/connections\/\{\}\/warnings/, resource: 'warnings' },
+  { service: 'connections', re: /^\/connections\/\{\}\/(warnings|dismiss-warnings)$/, resource: 'warnings' },
+  { service: 'connections', re: /^\/connections\/\{\}\/errors$/, resource: 'errors' },
   { service: 'connections', re: /^\/connections\/\{\}\/schemas\/\{\}\/tables\/\{\}\/columns/, resource: 'columns' },
   { service: 'connections', re: /^\/connections\/\{\}\/schemas/, resource: 'schema_configs' },
   { service: 'connections', re: /^\/connections/, resource: 'connections' },
@@ -99,6 +100,9 @@ const RESOURCE_RULES = [
   // --- metadata
   { service: 'metadata', re: /^\/public\/connector-types$/, resource: 'public_connector_types' },
   { service: 'metadata', re: /^\/metadata\/connector-types/, resource: 'connector_types' },
+  { service: 'metadata', re: /^\/metadata\/log-service-types/, resource: 'log_service_types' },
+  // the unauthenticated health probe (GET /check, no /v1 prefix)
+  { service: 'metadata', re: /^\/check$/, resource: 'api_health' },
   // --- networking
   { service: 'networking', re: /^\/private-links/, resource: 'private_links' },
   { service: 'networking', re: /^\/proxy\/\{\}\/connections$/, resource: 'proxy_agent_connections' },
@@ -139,8 +143,11 @@ const METHOD_RULES = [
   { verb: 'post', re: /^\/connections\/\{\}\/schemas\/tables\/resync$/, method: 'resync_tables', sqlVerb: 'exec' },
   { verb: 'patch', re: /^\/connections\/\{\}\/schemas\/\{\}$/, method: 'update_schema', sqlVerb: 'update' },
   { verb: 'patch', re: /^\/connections\/\{\}\/schemas\/\{\}\/tables\/\{\}$/, method: 'update_table', sqlVerb: 'update' },
-  // dismissing a warning removes it from the warnings list
-  { verb: 'delete', re: /^\/connections\/\{\}\/warnings\/\{\}$/, method: 'dismiss', sqlVerb: 'delete' },
+  // dismissing warnings is an action on the connection's warnings: the
+  // body's warning_types names the types to dismiss, all when omitted (the
+  // per-type DELETE .../warnings/{warningType} it replaces was removed
+  // upstream in the 2026-12-16 refresh)
+  { verb: 'post', re: /^\/connections\/\{\}\/dismiss-warnings$/, method: 'dismiss', sqlVerb: 'exec' },
   // the two entity reads differ in how the secrets manager is addressed
   { verb: 'get', re: /^\/external-secrets-managers\/\{\}\/entities$/, method: 'list_by_esm', sqlVerb: 'select' },
   // the hybrid deployment agent list filters on a camelCase query parameter

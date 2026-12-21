@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the account_log_services resource in the fivetran external_logging service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -72,7 +72,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="setup_tests" /></td>
     <td><code>array</code></td>
-    <td>Results of the most recent setup test run.</td>
+    <td>Results of the most recent setup test run. (x-terraform-ignore: setup_tests are execution results surfaced as Terraform diagnostics, not persisted desired state)</td>
 </tr>
 <tr>
     <td><CopyableCode code="status" /></td>
@@ -230,8 +230,6 @@ status
         The boolean value specifying whether the log service is enabled.
     - name: config
       value: "{{ config }}"
-      description: |
-        (opaque JSON object)
     - name: run_setup_tests
       value: {{ run_setup_tests }}
       description: |

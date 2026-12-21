@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage fivetran resources using SQL
+description: "Query, deploy and manage the packages resource in the fivetran connector_sdk service using SQL"
 custom_edit_url: null
 image: /img/stackql-fivetran-provider-featured-image.png
 ---
@@ -56,9 +56,9 @@ The following fields are returned by `SELECT` queries:
     <td>The unique identifier for the Connector SDK package. (example: package_id)</td>
 </tr>
 <tr>
-    <td><CopyableCode code="connection_id" /></td>
-    <td><code>string</code></td>
-    <td>The connection identifier associated with this package. Each package can only be associated with one connection at a time. Returns null if the package is not yet associated with any connection. (example: connection_id)</td>
+    <td><CopyableCode code="connection_ids" /></td>
+    <td><code>array</code></td>
+    <td>The connection identifiers associated with this package. Empty if the package is not yet associated with any connection. (x-terraform-ignore: connections that use the package; set on the connection, not on the package)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -68,7 +68,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who created the package. (example: user_id)</td>
+    <td>The unique identifier of the user who created the package. (example: user_id, x-terraform-ignore: Readonly audit field)</td>
+</tr>
+<tr>
+    <td><CopyableCode code="download_enabled" /></td>
+    <td><code>boolean</code></td>
+    <td>Indicates whether the package code can be downloaded. Defaults to `true`. If `false`, the package author has disabled code download; the package can't be downloaded from the Fivetran dashboard, and the &#91;Download Connector SDK package endpoint&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connector-sdk/download-connector-sdk-package) returns an HTTP 403 error. (x-terraform-ignore: read from the uploaded package's pyproject metadata; Terraform manages the package file through file_path)</td>
 </tr>
 <tr>
     <td><CopyableCode code="file_sha256_hash" /></td>
@@ -78,7 +83,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="last_updated_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who last updated the package. (example: user_id)</td>
+    <td>The unique identifier of the user who last updated the package. (example: user_id, x-terraform-ignore: Readonly audit field)</td>
 </tr>
 <tr>
     <td><CopyableCode code="updated_at" /></td>
@@ -105,9 +110,9 @@ The following fields are returned by `SELECT` queries:
     <td>The unique identifier for the Connector SDK package. (example: package_id)</td>
 </tr>
 <tr>
-    <td><CopyableCode code="connection_id" /></td>
-    <td><code>string</code></td>
-    <td>The connection identifier associated with this package. Each package can only be associated with one connection at a time. Returns null if the package is not yet associated with any connection. (example: connection_id)</td>
+    <td><CopyableCode code="connection_ids" /></td>
+    <td><code>array</code></td>
+    <td>The connection identifiers associated with this package. Empty if the package is not yet associated with any connection. (x-terraform-ignore: connections that use the package; set on the connection, not on the package)</td>
 </tr>
 <tr>
     <td><CopyableCode code="created_at" /></td>
@@ -117,7 +122,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who created the package. (example: user_id)</td>
+    <td>The unique identifier of the user who created the package. (example: user_id, x-terraform-ignore: Readonly audit field)</td>
+</tr>
+<tr>
+    <td><CopyableCode code="download_enabled" /></td>
+    <td><code>boolean</code></td>
+    <td>Indicates whether the package code can be downloaded. Defaults to `true`. If `false`, the package author has disabled code download; the package can't be downloaded from the Fivetran dashboard, and the &#91;Download Connector SDK package endpoint&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/api-reference/connector-sdk/download-connector-sdk-package) returns an HTTP 403 error. (x-terraform-ignore: read from the uploaded package's pyproject metadata; Terraform manages the package file through file_path)</td>
 </tr>
 <tr>
     <td><CopyableCode code="file_sha256_hash" /></td>
@@ -127,7 +137,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="last_updated_by" /></td>
     <td><code>string</code></td>
-    <td>The unique identifier of the user who last updated the package. (example: user_id)</td>
+    <td>The unique identifier of the user who last updated the package. (example: user_id, x-terraform-ignore: Readonly audit field)</td>
 </tr>
 <tr>
     <td><CopyableCode code="updated_at" /></td>
@@ -225,9 +235,10 @@ Returns details for a specific Connector SDK package.
 ```sql
 SELECT
 id,
-connection_id,
+connection_ids,
 created_at,
 created_by,
+download_enabled,
 file_sha256_hash,
 last_updated_by,
 updated_at
@@ -243,9 +254,10 @@ Returns a list of all Connector SDK packages in your Fivetran account.
 ```sql
 SELECT
 id,
-connection_id,
+connection_ids,
 created_at,
 created_by,
+download_enabled,
 file_sha256_hash,
 last_updated_by,
 updated_at

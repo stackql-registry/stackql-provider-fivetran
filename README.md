@@ -2,17 +2,17 @@
 
 This repository builds and documents the `fivetran` provider for StackQL, enabling SQL-based query and provisioning operations against the [Fivetran REST API](https://fivetran.com/docs/rest-api) - groups and destinations, connections and their sync state, schema, table and column configuration, certificates and fingerprints, transformations and transformation projects, users, teams, roles and memberships, webhooks, system keys, log services, external secrets managers, private links, proxy agents, hybrid deployment agents, Connector SDK packages, and the connector catalogue.
 
-Coverage is generated mechanically from the vendor's published OpenAPI document: 176 of its 179 operations, as 176 methods on 45 resources in 15 services.
+Coverage is generated mechanically from the vendor's published OpenAPI document: 180 of its 183 operations, as 180 methods on 48 resources in 15 services.
 
 ## Design Principles
 
 1. **Fixed server, basic auth** - the API base is the literal `https://api.fivetran.com`. Authentication is HTTP basic with the API key and secret in `FIVETRAN_APIKEY` and `FIVETRAN_APISECRET`, the variables the Fivetran Terraform provider reads.
 2. **Spec fetch is pinned** - Fivetran serves one unversioned OpenAPI document. `bin/fetch-spec.sh` downloads, fixes deterministically, validates and pins it (URL, date, sha256) in `provider-dev/config/spec_pin.json`; the snapshot is committed so every refresh is a reviewed diff.
-3. **Connector configuration is JSON** - the vendor's document carries one schema set per connector type (about 2,800 of its 2,989 schemas). They are collapsed at the pin step; `config` and `auth` are JSON objects at the SQL surface, and the keys a connector type accepts are queryable from `fivetran.metadata.connector_types`.
+3. **Connector configuration is JSON** - the vendor's document carries one schema set per connector type (about 2,900 of its 3,028 schemas). They are collapsed at the pin step; `config` and `auth` are JSON objects at the SQL surface, and the keys a connector type accepts are queryable from `fivetran.metadata.connector_types`.
 4. **The mapping is a contract** - `provider-dev/config/all_services.csv` is committed as the durable record of every operation -> service.resource.method mapping, and the build fails when a regeneration would move or rename a published method.
 5. **snake_case surface** - path parameters are presented in snake_case (`connection_id`), one name per entity.
 6. **Pagination and object keys are uniform** - every collection follows the API's cursor; every read and every write that returns the entity projects it, so `INSERT ... RETURNING` and `UPDATE ... RETURNING` work.
-7. **Lifecycle actions belong to their resource** - sync, resync, setup tests, rotate, run and the like are `EXEC` methods on the resource they act on; 43 of the 45 resources are selectable.
+7. **Lifecycle actions belong to their resource** - sync, resync, setup tests, rotate, run and the like are `EXEC` methods on the resource they act on; 46 of the 48 resources are selectable.
 8. **Rate limit as a design input** - the API allows a fixed number of calls per rolling hour (500 on the test account). The live harness checks the remaining budget before it starts.
 9. **Deterministic pipeline** - every step is scripted and re-runnable; mapping decisions are rules in scripts, never hand-edits to derived artifacts.
 
@@ -59,7 +59,7 @@ make fetch-spec      # verify against the recorded pin (fails on drift)
 make refresh-spec    # accept an upstream change (rewrites the pin - review the diff)
 ```
 
-Pinned snapshot (2026-09-27): `OpenAPI Definition (v1)`, OpenAPI 3.0.1, 105 paths, 179 operations, upstream sha256 `7da34593de3f...`, 3.2 MB upstream and 700 KB after fixes. The fix classes applied before validation and counted in the pin: 15 discriminator families collapsed (1,702 variants dropped, 20 service-specific properties declared on the bases, 2,842 orphaned schemas removed), 179 `Accept` header parameters removed, 3 bare-object responses enveloped, 1 `data` redeclared as an array, 2 `required` names corrected.
+Pinned snapshot (2026-12-16): `OpenAPI Definition (v1)`, OpenAPI 3.0.1, 108 paths, 183 operations, upstream sha256 `145d823e8b50...`, 3.4 MB upstream and 750 KB after fixes. The fix classes applied before validation and counted in the pin: 15 discriminator families collapsed (1,712 variants dropped, 20 service-specific properties declared on the bases, 2,877 orphaned schemas removed), 183 `Accept` header parameters removed, 3 bare-object responses enveloped, 1 `data` redeclared as an array, 2 `required` names corrected.
 
 ## 1. Endpoint Inventory and Service Split
 
@@ -70,7 +70,7 @@ make split
 
 `make inventory` writes `provider-dev/config/endpoint_inventory.csv`: one row per operation with the vendor's operationId and tag, path and query parameters, cursor pagination, request body kind and properties, the deprecated flag, response shape and object key, service, a draft resource and verb, and a skip reason where an operation is not mapped.
 
-Inventory of the pinned snapshot: 179 operations, 176 mapped and 3 skipped with reason codes (2 `multipart_package_upload`, 1 `binary_package_download`). 32 collections are cursor-paginated; 1 operation is deprecated.
+Inventory of the pinned snapshot: 183 operations, 180 mapped and 3 skipped with reason codes (2 `multipart_package_upload`, 1 `binary_package_download`). 35 collections are cursor-paginated; 1 operation is deprecated.
 
 The service split is recorded as ordered path rules in `provider-dev/config/service_names.json` (first match wins, unmatched paths fail the build). `make split` writes one spec per service to `provider-dev/source/` with the path parameters renamed to snake_case.
 
@@ -78,14 +78,14 @@ The service split is recorded as ordered path rules in `provider-dev/config/serv
 |---|---|
 | `account` | account_info, roles, system_keys |
 | `certificates` | certificates, connection_certificates, connection_fingerprints, destination_certificates, destination_fingerprints |
-| `connections` | connections, schema_configs, columns, states, sync_history, warnings, move_jobs |
+| `connections` | connections, schema_configs, columns, states, sync_history, warnings, errors, move_jobs |
 | `connector_sdk` | packages |
 | `destinations` | destinations |
 | `external_logging` | log_services, account_log_services |
 | `external_secrets_managers` | secrets_managers, entities |
 | `groups` | groups, users, connections, ssh_public_keys, service_accounts |
 | `hybrid_deployment` | agents, hvr_hubs |
-| `metadata` | connector_types, public_connector_types |
+| `metadata` | connector_types, log_service_types, public_connector_types, api_health |
 | `networking` | private_links, proxy_agents, proxy_agent_connections |
 | `teams` | teams, group_memberships, connection_memberships, user_memberships |
 | `transformations` | transformations, transformation_projects, package_metadata |
@@ -109,7 +109,7 @@ Regenerates `provider-dev/config/all_services.csv` from scratch, applies the rul
 | DELETE | `DELETE` `<resource>.delete` | |
 | POST / PATCH action | `EXEC` `<resource>.<action>` | `$.data` where the action returns the entity |
 
-Mapped: 71 select, 28 insert, 23 update, 29 delete, 25 exec.
+Mapped: 75 select, 28 insert, 23 update, 28 delete, 26 exec.
 
 ### Mapping stability
 
@@ -132,7 +132,7 @@ ALLOW_BREAKING_MAPPING_CHANGES=1 make mappings
 make pre-normalize normalize generate
 ```
 
-`pre-normalize` validates the split specs (no body attribute may share a name with a path or query parameter, since naive body translation could not set it). `normalize` is the generic `@stackql/provider-utils` pass. `generate` writes `provider-dev/openapi/src/fivetran/v00.00.00000/` with basic auth, the service-level pagination configuration and naive request body translation, then `post-process` sets the object keys on writes and `request.nativeCasing` on the one method with a camelCase query parameter, and verifies servers and pagination.
+`pre-normalize` validates the split specs (no body attribute may share a name with a path or query parameter, since naive body translation could not set it) and declares the free-form JSON objects in request bodies (`config`, `auth`, `state`, ...) as objects, so they reach the wire as JSON objects rather than JSON strings. `normalize` is the generic `@stackql/provider-utils` pass. `generate` writes `provider-dev/openapi/src/fivetran/v00.00.00000/` with basic auth, the service-level pagination configuration and naive request body translation, then `post-process` sets the object keys on writes and `request.nativeCasing` on the one method with a camelCase query parameter, and verifies servers and pagination.
 
 `make build` runs steps 0 to 3.
 
@@ -142,7 +142,7 @@ make pre-normalize normalize generate
 make test-offline       # 48 checks: provider documents, SHOW / DESCRIBE against the local registry;
                         # then 11 checks of the mapping stability check itself
 make test-integration   # 76 checks against the mock Fivetran API, then every documentation example
-make test-meta          # the meta-route walk: 15 services, 45 resources, 176 methods
+make test-meta          # the meta-route walk: 15 services, 48 resources, 180 methods
 make test               # all three
 ```
 
