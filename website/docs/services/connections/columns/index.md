@@ -79,21 +79,21 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a>, <a href="#parameter-schema_name"><code>schema_name</code></a>, <a href="#parameter-table_name"><code>table_name</code></a></td>
     <td></td>
-    <td>Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;</td>
+    <td>Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.<br /><br />To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.<br /><br />&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.<br /><br />&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.<br /></td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
     <td><CopyableCode code="update" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a>, <a href="#parameter-schema_name"><code>schema_name</code></a>, <a href="#parameter-table_name"><code>table_name</code></a>, <a href="#parameter-column_name"><code>column_name</code></a>, <a href="#parameter-enabled"><code>enabled</code></a></td>
     <td></td>
-    <td>Updates the column config within your table for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.&lt;br /&gt;&gt; NOTE: The response contains all known schemas and tables. Also, it contains columns whose state has ever been set by the user. For more information, see also the &#91;Connection Schema config&#93;(https:​//fivetran.com/docs/rest-api/tutorials/connection-schema-configuration-use-cases) tutorial.&lt;br /&gt;</td>
+    <td>Updates the column config within your table for an existing connection within your Fivetran account.<br /><br />For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.<br />&gt; NOTE: The response contains all known schemas and tables. Also, it contains columns whose state has ever been set by the user. For more information, see also the &#91;Connection Schema config&#93;(https:​//fivetran.com/docs/rest-api/tutorials/connection-schema-configuration-use-cases) tutorial.<br /></td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
     <td><CopyableCode code="delete" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a>, <a href="#parameter-schema_name"><code>schema_name</code></a>, <a href="#parameter-table_name"><code>table_name</code></a>, <a href="#parameter-column_name"><code>column_name</code></a></td>
     <td></td>
-    <td>Marks a blocked column for deletion from your destination table. The column will be dropped during the next sync.&lt;br /&gt;&lt;br /&gt;For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.&lt;br /&gt;</td>
+    <td>Marks a blocked column for deletion from your destination table. The column will be dropped during the next sync.<br /><br />For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -144,7 +144,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="get">
 
-Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.&lt;br /&gt;&lt;br /&gt;To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.&lt;br /&gt;
+Returns the real-time column list for one source table by querying the source. The response includes the current enabled and hashed flags, and the patchable fields.<br /><br />To determine whether this endpoint is available for a table, first &#91;retrieve the connection schema config&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config) and check the table's public &#91;`supports_columns_config` response field&#93;(https:​//fivetran.com/docs/rest-api/api-reference/connection-schema/connection-schema-config#supports_columns_config). Column-level schema metadata support is reported per table rather than as a static connector-wide list. If `supports_columns_config` is `false`, column metadata is not available for that table.<br /><br />&gt; NOTE: This endpoint works only for an existing connection that is in a `Connected` state.<br /><br />&gt; NOTE: The connection schema config response includes every schema and table, but includes only columns that were explicitly overridden. Use this endpoint when you need the exhaustive real-time column list for a table that supports column-level configuration.<br />
 
 ```sql
 SELECT
@@ -169,7 +169,7 @@ AND table_name = '{{ table_name }}' -- required
 >
 <TabItem value="update">
 
-Updates the column config within your table for an existing connection within your Fivetran account.&lt;br /&gt;&lt;br /&gt;For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.&lt;br /&gt;&gt; NOTE: The response contains all known schemas and tables. Also, it contains columns whose state has ever been set by the user. For more information, see also the &#91;Connection Schema config&#93;(https:​//fivetran.com/docs/rest-api/tutorials/connection-schema-configuration-use-cases) tutorial.&lt;br /&gt;
+Updates the column config within your table for an existing connection within your Fivetran account.<br /><br />For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.<br />&gt; NOTE: The response contains all known schemas and tables. Also, it contains columns whose state has ever been set by the user. For more information, see also the &#91;Connection Schema config&#93;(https:​//fivetran.com/docs/rest-api/tutorials/connection-schema-configuration-use-cases) tutorial.<br />
 
 ```sql
 UPDATE fivetran.connections.columns
@@ -204,7 +204,7 @@ schemas;
 >
 <TabItem value="delete">
 
-Marks a blocked column for deletion from your destination table. The column will be dropped during the next sync.&lt;br /&gt;&lt;br /&gt;For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.&lt;br /&gt;
+Marks a blocked column for deletion from your destination table. The column will be dropped during the next sync.<br /><br />For the NetSuite SuiteAnalytics and Salesforce and Salesforce Sandbox connectors, the 'schemas' map field will always have a single entry with the 'netsuite' or 'salesforce' key, respectively.<br />
 
 ```sql
 DELETE FROM fivetran.connections.columns

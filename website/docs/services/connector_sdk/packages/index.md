@@ -183,7 +183,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="delete" /></td>
     <td><a href="#parameter-package_id"><code>package_id</code></a></td>
     <td></td>
-    <td>Permanently deletes a Connector SDK package from your Fivetran account.&lt;br /&gt;&lt;br /&gt;&gt; **Warning:** Packages that are associated with a connection cannot be deleted. You must first delete the connection before deleting the package.&lt;br /&gt;</td>
+    <td>Permanently deletes a Connector SDK package from your Fivetran account.<br /><br />&gt; **Warning:** Packages that are associated with a connection cannot be deleted. You must first delete the connection before deleting the package.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -279,7 +279,7 @@ WHERE "limit" = '{{ limit }}'
 >
 <TabItem value="delete">
 
-Permanently deletes a Connector SDK package from your Fivetran account.&lt;br /&gt;&lt;br /&gt;&gt; **Warning:** Packages that are associated with a connection cannot be deleted. You must first delete the connection before deleting the package.&lt;br /&gt;
+Permanently deletes a Connector SDK package from your Fivetran account.<br /><br />&gt; **Warning:** Packages that are associated with a connection cannot be deleted. You must first delete the connection before deleting the package.<br />
 
 ```sql
 DELETE FROM fivetran.connector_sdk.packages

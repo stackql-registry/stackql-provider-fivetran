@@ -133,7 +133,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td></td>
     <td></td>
-    <td>Creates a new group in your Fivetran account. &lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Groups and destinations are mapped 1:1 to each other. We do this mapping using the group's `id` value that we automatically generate when you create a group, and the destination's `group_id` value that you specify when you create a destination. This means that you must create a group in your Fivetran account before you can create a destination in it.&lt;br /&gt;</td>
+    <td>Creates a new group in your Fivetran account. <br /><br />&gt; IMPORTANT: Groups and destinations are mapped 1:1 to each other. We do this mapping using the group's `id` value that we automatically generate when you create a group, and the destination's `group_id` value that you specify when you create a destination. This means that you must create a group in your Fivetran account before you can create a destination in it.<br /></td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
@@ -234,7 +234,7 @@ WHERE "limit" = '{{ limit }}'
 >
 <TabItem value="create">
 
-Creates a new group in your Fivetran account. &lt;br /&gt;&lt;br /&gt;&gt; IMPORTANT: Groups and destinations are mapped 1:1 to each other. We do this mapping using the group's `id` value that we automatically generate when you create a group, and the destination's `group_id` value that you specify when you create a destination. This means that you must create a group in your Fivetran account before you can create a destination in it.&lt;br /&gt;
+Creates a new group in your Fivetran account. <br /><br />&gt; IMPORTANT: Groups and destinations are mapped 1:1 to each other. We do this mapping using the group's `id` value that we automatically generate when you create a group, and the destination's `group_id` value that you specify when you create a destination. This means that you must create a group in your Fivetran account before you can create a destination in it.<br />
 
 ```sql
 INSERT INTO fivetran.groups.groups (

@@ -101,7 +101,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a></td>
     <td></td>
-    <td>Dismisses active warnings for a connection. If `warning_types` is provided, only the provided types are dismissed.&lt;br /&gt;If `warning_types` is omitted or empty, all active warnings for the connection are dismissed.&lt;br /&gt;&lt;br /&gt;Validation is performed before any warnings are dismissed. If any value in `warning_types` is unrecognized or null,&lt;br /&gt;the entire request is rejected with 400 and no warnings are dismissed.&lt;br /&gt;&lt;br /&gt;Dismissed warnings may reappear on the next sync if the underlying issue is not resolved.&lt;br /&gt;</td>
+    <td>Dismisses active warnings for a connection. If `warning_types` is provided, only the provided types are dismissed.<br />If `warning_types` is omitted or empty, all active warnings for the connection are dismissed.<br /><br />Validation is performed before any warnings are dismissed. If any value in `warning_types` is unrecognized or null,<br />the entire request is rejected with 400 and no warnings are dismissed.<br /><br />Dismissed warnings may reappear on the next sync if the underlying issue is not resolved.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -176,7 +176,7 @@ EXEC variables use wire (API) names.
 >
 <TabItem value="dismiss">
 
-Dismisses active warnings for a connection. If `warning_types` is provided, only the provided types are dismissed.&lt;br /&gt;If `warning_types` is omitted or empty, all active warnings for the connection are dismissed.&lt;br /&gt;&lt;br /&gt;Validation is performed before any warnings are dismissed. If any value in `warning_types` is unrecognized or null,&lt;br /&gt;the entire request is rejected with 400 and no warnings are dismissed.&lt;br /&gt;&lt;br /&gt;Dismissed warnings may reappear on the next sync if the underlying issue is not resolved.&lt;br /&gt;
+Dismisses active warnings for a connection. If `warning_types` is provided, only the provided types are dismissed.<br />If `warning_types` is omitted or empty, all active warnings for the connection are dismissed.<br /><br />Validation is performed before any warnings are dismissed. If any value in `warning_types` is unrecognized or null,<br />the entire request is rejected with 400 and no warnings are dismissed.<br /><br />Dismissed warnings may reappear on the next sync if the underlying issue is not resolved.<br />
 
 ```sql
 EXEC fivetran.connections.warnings.dismiss 

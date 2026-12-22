@@ -183,21 +183,21 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-user_id"><code>user_id</code></a></td>
     <td></td>
-    <td>Creates a new API key for the specified service account. The secret is&lt;br /&gt;returned once at creation and cannot be retrieved again.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;</td>
+    <td>Creates a new API key for the specified service account. The secret is<br />returned once at creation and cannot be retrieved again.<br /><br />&gt; Note: Only a regular user can perform this operation.<br /></td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
     <td><CopyableCode code="delete" /></td>
     <td><a href="#parameter-user_id"><code>user_id</code></a></td>
     <td></td>
-    <td>Deletes all API keys for the specified user.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;</td>
+    <td>Deletes all API keys for the specified user.<br /><br />&gt; Note: Only a regular user can perform this operation.<br /></td>
 </tr>
 <tr>
     <td><a href="#rotate"><CopyableCode code="rotate" /></a></td>
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-user_id"><code>user_id</code></a></td>
     <td></td>
-    <td>Rotates the API key for the specified service account and generates a new secret.&lt;br /&gt;&lt;br /&gt;During the optional overlap period, both the old and new secrets remain valid, allowing zero-downtime credential rotation.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;</td>
+    <td>Rotates the API key for the specified service account and generates a new secret.<br /><br />During the optional overlap period, both the old and new secrets remain valid, allowing zero-downtime credential rotation.<br /><br />&gt; Note: Only a regular user can perform this operation.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -300,7 +300,7 @@ AND user_type = '{{ user_type }}'
 >
 <TabItem value="create">
 
-Creates a new API key for the specified service account. The secret is&lt;br /&gt;returned once at creation and cannot be retrieved again.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;
+Creates a new API key for the specified service account. The secret is<br />returned once at creation and cannot be retrieved again.<br /><br />&gt; Note: Only a regular user can perform this operation.<br />
 
 ```sql
 INSERT INTO fivetran.users.api_keys (
@@ -347,7 +347,7 @@ key_value
 >
 <TabItem value="delete">
 
-Deletes all API keys for the specified user.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;
+Deletes all API keys for the specified user.<br /><br />&gt; Note: Only a regular user can perform this operation.<br />
 
 ```sql
 DELETE FROM fivetran.users.api_keys
@@ -370,7 +370,7 @@ EXEC variables use wire (API) names.
 >
 <TabItem value="rotate">
 
-Rotates the API key for the specified service account and generates a new secret.&lt;br /&gt;&lt;br /&gt;During the optional overlap period, both the old and new secrets remain valid, allowing zero-downtime credential rotation.&lt;br /&gt;&lt;br /&gt;&gt; Note: Only a regular user can perform this operation.&lt;br /&gt;
+Rotates the API key for the specified service account and generates a new secret.<br /><br />During the optional overlap period, both the old and new secrets remain valid, allowing zero-downtime credential rotation.<br /><br />&gt; Note: Only a regular user can perform this operation.<br />
 
 ```sql
 EXEC fivetran.users.api_keys.rotate 
