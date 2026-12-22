@@ -18,11 +18,11 @@
   "tags": [
     {
       "name": "updated",
-      "description": "2026-12-16T08:42:07.304Z"
+      "description": "2026-12-21T22:19:11.043Z"
     },
     {
       "name": "hash",
-      "description": "c4fdc229eb14ffd7e2cc04efc0ec36d7bb72b5b61ebe11ef96261078037650f0"
+      "description": "571fe2bc62d0280f8dae90ddf122ac7da4ee93867e16acb04715126b31b54a9d"
     }
   ],
   "paths": {
@@ -2962,6 +2962,116 @@
           },
           "405": {
             "description": "Method not allowed error"
+          },
+          "406": {
+            "description": "Not acceptable error"
+          }
+        }
+      }
+    },
+    "/v1/connections/{connectionId}/syncs/{syncId}/logs/download": {
+      "get": {
+        "tags": [
+          "Connection Management"
+        ],
+        "summary": "Download Connector SDK Sync Logs",
+        "description": "Downloads the logs for a Connector SDK connection sync as a ZIP archive containing all sync log files in sequential order.\n",
+        "operationId": "download_connector_sdk_sync_logs",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4107c213907114059a5544ad8fa66c52"
+            },
+            "example": "4107c213907114059a5544ad8fa66c52"
+          },
+          {
+            "name": "syncId",
+            "in": "path",
+            "description": "The unique identifier of the sync to download logs for. Retrieve it from the `sync_id` field in the [Retrieve Connection Sync History](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connections/retrieve-connection-sync-history) response.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+            },
+            "example": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zip archive of the log files downloaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not have read access to the connection"
+          },
+          "404": {
+            "description": "Connection not found, or the sync has no logs"
+          },
+          "406": {
+            "description": "Not acceptable error"
+          }
+        }
+      }
+    },
+    "/v1/connections/{connectionId}/syncs/{syncId}/profile/download": {
+      "get": {
+        "tags": [
+          "Connection Management"
+        ],
+        "summary": "Download Connector SDK Sync Profile",
+        "description": "Downloads the CPU performance profile for a Connector SDK connection sync as an SVG attachment named `cpu_profile.svg`.\n",
+        "operationId": "download_connector_sdk_sync_profile",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The unique identifier of the connection. Retrieve it from the `id` field in the [List All Connections](https://fivetran.com/docs/rest-api/api-reference/connections/list-connections) response, or from the `id` field returned when you [Create a Connection](https://fivetran.com/docs/rest-api/api-reference/connections/create-connection).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4107c213907114059a5544ad8fa66c52"
+            },
+            "example": "4107c213907114059a5544ad8fa66c52"
+          },
+          {
+            "name": "syncId",
+            "in": "path",
+            "description": "The unique identifier of the sync to download the profile for. Retrieve it from the `sync_id` field in the [Retrieve Connection Sync History](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connections/retrieve-connection-sync-history) response.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+            },
+            "example": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile SVG file downloaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller does not have read access to the connection"
+          },
+          "404": {
+            "description": "Connection not found, or no profile exists for the sync"
           },
           "406": {
             "description": "Not acceptable error"
@@ -13315,7 +13425,8 @@
           "id": {
             "type": "string",
             "description": "The unique identifier of the certificate (Base64URL encoded hash of the certificate).",
-            "example": "Y29ubmVjdG9yIGNlcnRpZmljYXRlIGhhc2g"
+            "example": "Y29ubmVjdG9yIGNlcnRpZmljYXRlIGhhc2g",
+            "x-terraform-ignore": "derived from hash (URL-safe Base64), which the certificate block covers"
           },
           "name": {
             "type": "string",
@@ -13428,7 +13539,7 @@
           },
           "interval": {
             "type": "integer",
-            "description": "The sync interval in minutes. Applies when `schedule_type` is `INTERVAL`. To run at a specific time on each configured day, use `schedule_type: TIME_OF_DAY` and `time_of_day` instead; this corresponds to the dashboard's 24-hour (1440-minute) Custom schedule.",
+            "description": "The sync interval in minutes. Applies when `schedule_type` is `INTERVAL`. In create, copy, and update requests, it must be a positive integer. A response may report `0` for continuous sync when its cadence is less than one minute. To run at a specific time on each configured day, use `schedule_type: TIME_OF_DAY` and `time_of_day` instead; this corresponds to the dashboard's 24-hour (1440-minute) Custom schedule. For more information, see [continuous sync](https://fivetran.com/docs/core-concepts/syncoverview#continuoussync).",
             "format": "int32",
             "example": 360
           },
@@ -13539,7 +13650,7 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "description": "The connection sync frequency in minutes. If you also specify a `schedule` object, `schedule` takes precedence. See [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides).",
             "format": "int32",
             "example": 1440,
             "enum": [
@@ -13822,7 +13933,7 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "description": "The connection sync frequency in minutes. If you also specify a `schedule` object, `schedule` takes precedence. See [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides).",
             "format": "int32",
             "example": 1440,
             "enum": [
@@ -13908,7 +14019,7 @@
           },
           "hybrid_deployment_agent_id": {
             "type": "string",
-            "description": "The unique identifier for the hybrid deployment agent within the Fivetran system. If not specified, the agent ID from the destination will be used",
+            "description": "The unique identifier for the hybrid deployment agent within the Fivetran system. If not specified, the connection keeps its agent. If set to null, the connection uses the destination's agent, or no agent when the destination has none",
             "example": "hybrid_deployment_agent_id"
           },
           "proxy_agent_id": {
@@ -13996,7 +14107,8 @@
           },
           "details": {
             "type": "string",
-            "description": "Additional context about this condition beyond the message field."
+            "description": "Additional context about this condition beyond the message field.",
+            "x-terraform-ignore": "read-only diagnostic details reported by the server"
           }
         }
       },
@@ -14013,7 +14125,8 @@
           },
           "details": {
             "type": "string",
-            "description": "Additional context about this condition beyond the message field."
+            "description": "Additional context about this condition beyond the message field.",
+            "x-terraform-ignore": "read-only diagnostic details reported by the server"
           }
         }
       },
@@ -14119,10 +14232,11 @@
           },
           "sync_frequency": {
             "type": "integer",
-            "description": "The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.",
+            "description": "The connection sync frequency in whole minutes. For continuous sync, a sub-minute cadence returns `0`. A schedule with no single cadence, such as a custom cron or multiple-time-of-day schedule, returns `null`. For more information, see [continuous sync](https://fivetran.com/docs/core-concepts/syncoverview#continuoussync).",
             "format": "int32",
             "example": 1440,
             "enum": [
+              0,
               1,
               5,
               15,
@@ -14277,7 +14391,8 @@
           "schema_status": {
             "type": "string",
             "description": "Schema status. Returned only for connectors that support [Universal Column Masking flow](https://fivetran.com/docs/rest-api/tutorials/schema-status).",
-            "example": "ready"
+            "example": "ready",
+            "x-terraform-ignore": "read-only status reported by the server, not user-managed configuration"
           },
           "sync_state": {
             "type": "string",
@@ -14298,7 +14413,8 @@
             "type": "string",
             "description": "The UTC timestamp of the next scheduled sync attempt. Non-null only when `sync_state` is `\"rescheduled\"`. If `schedule_type` is `manual`, the connection expects the sync to be triggered at the designated time through the [Sync Connection Data](https://fivetran.com/docs/rest-api/api-reference/connections/sync-connection) endpoint.",
             "format": "date-time",
-            "example": "2024-12-01T15:43:29.013729Z"
+            "example": "2024-12-01T15:43:29.013729Z",
+            "x-terraform-ignore": "read-only status reported by the server, not user-managed configuration"
           }
         }
       },
@@ -15234,7 +15350,8 @@
           "name_in_destination": {
             "type": "string",
             "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
-            "example": "column_name_in_destination"
+            "example": "column_name_in_destination",
+            "x-terraform-ignore": "read-only: the name in effect in the destination, resolved by the server"
           },
           "enabled": {
             "type": "boolean",
@@ -15257,7 +15374,8 @@
           "target_data_type": {
             "type": "string",
             "description": "The target data type for this column in the destination. Overrides Fivetran's default type mapping. Available target types depend on the column's source data type and destination. Set to null to remove an existing mapping and revert to the default.",
-            "example": "String"
+            "example": "String",
+            "x-terraform-ignore": "not yet supported by the Terraform provider, see RD-1349069"
           }
         }
       },
@@ -15300,7 +15418,8 @@
           "name_in_destination": {
             "type": "string",
             "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
-            "example": "schema_name_in_destination"
+            "example": "schema_name_in_destination",
+            "x-terraform-ignore": "read-only: the name in effect in the destination, resolved by the server"
           },
           "enabled": {
             "type": "boolean",
@@ -15329,7 +15448,8 @@
           "enable_new_by_default": {
             "type": "boolean",
             "description": "The boolean value specifying whether to enable new schemas, tables, and columns by default",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "legacy field derived from schema_change_handling (true for ALLOW_ALL), which the provider covers; only returned for config formats older than V2"
           },
           "schemas": {
             "title": "Schemas",
@@ -15344,7 +15464,8 @@
           "row_filtering_supported": {
             "type": "boolean",
             "description": "A boolean value that specifies whether row filtering is available for the tables in this connection. It is `true` only when the row filtering feature is enabled for the connection, the connector type supports row filtering. It is `false` when the connector type does not support row filtering. This field is omitted from the response when the row filtering feature is not enabled for the connection.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "read-only connector capability, not user-managed configuration"
           },
           "schema_change_handling": {
             "type": "string",
@@ -15382,7 +15503,8 @@
           "name_in_destination": {
             "type": "string",
             "description": "The name of this schema, table, or column in your destination, in accordance with Fivetran naming conventions. Do not use this value as a path parameter; use the config key from the [Retrieve Connection Schema Config](https://fivetran.com/docs/developer-resources/rest-api/api-reference/connection-schema/connection-schema-config) response instead.",
-            "example": "table_name_in_destination"
+            "example": "table_name_in_destination",
+            "x-terraform-ignore": "read-only: the name in effect in the destination, resolved by the server"
           },
           "enabled": {
             "type": "boolean",
@@ -15405,12 +15527,14 @@
           "supports_columns_config": {
             "type": "boolean",
             "description": "A boolean value that specifies if the table supports a column-level configuration.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "read-only connector capability, not user-managed configuration"
           },
           "supports_history_mode": {
             "type": "boolean",
             "description": "The boolean value that specifies if the table supports history mode.",
-            "example": true
+            "example": true,
+            "x-terraform-ignore": "read-only connector capability, not user-managed configuration"
           },
           "row_filter": {
             "description": "The row filter configured for the table. Omitted when no row filter is configured for the table. The clauses are combined according to the `operator` field; `OR` is returned explicitly, while the default `AND` is represented by an omitted `operator` field. Row filtering must be available for the connection; see the `row_filtering_supported` response field.",
@@ -15835,6 +15959,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -15842,6 +15967,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -15984,6 +16110,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -15991,6 +16118,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -16147,6 +16275,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -16154,6 +16283,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -16326,6 +16456,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -16333,6 +16464,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -16484,7 +16616,8 @@
           "id": {
             "type": "string",
             "description": "The unique identifier of the fingerprint (Base64URL encoded hash of the fingerprint).",
-            "example": "Y29ubmVjdG9yIGZpbmdlcnByaW50IGhhc2g"
+            "example": "Y29ubmVjdG9yIGZpbmdlcnByaW50IGhhc2g",
+            "x-terraform-ignore": "derived from hash (URL-safe Base64), which the fingerprint block covers"
           },
           "hash": {
             "type": "string",
@@ -17466,6 +17599,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -17473,6 +17607,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -17580,6 +17715,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -17587,6 +17723,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -17720,6 +17857,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -17727,6 +17865,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -17867,6 +18006,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -17874,6 +18014,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -17986,6 +18127,7 @@
               "AWS_AP_NORTHEAST_2",
               "AWS_AP_SOUTHEAST_1",
               "AWS_AP_SOUTHEAST_2",
+              "AWS_AP_SOUTHEAST_3",
               "AWS_EU_CENTRAL_1",
               "AWS_EU_NORTH_1",
               "AWS_EU_WEST_1",
@@ -17993,6 +18135,7 @@
               "AWS_EU_WEST_3",
               "AWS_AP_SOUTH_1",
               "AWS_CA_CENTRAL_1",
+              "AWS_SA_EAST_1",
               "AWS_US_GOV_WEST_1",
               "AZURE_EASTUS2",
               "AZURE_AUSTRALIAEAST",
@@ -18596,7 +18739,8 @@
             "type": "string",
             "description": "The date and time the membership was created",
             "format": "date-time",
-            "example": "2023-08-20T10:15:20.677566Z"
+            "example": "2023-08-20T10:15:20.677566Z",
+            "x-terraform-ignore": "timestamp reported by the server, not user-managed configuration"
           }
         }
       },
@@ -19099,7 +19243,8 @@
             ],
             "items": {
               "type": "string"
-            }
+            },
+            "x-terraform-ignore": "not yet supported by the Terraform provider, see RD-1349069"
           },
           "smart_syncing": {
             "type": "boolean",

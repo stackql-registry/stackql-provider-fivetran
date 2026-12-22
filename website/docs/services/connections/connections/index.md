@@ -213,7 +213,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="sync_frequency" /></td>
     <td><code>integer (int32)</code></td>
-    <td>The connection sync frequency in minutes. `null` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the `schedule` object, `schedule` takes effect instead; see our &#91;Schedule and Networking Field Overrides&#93;(https:​//fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation. (1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440)</td>
+    <td>The connection sync frequency in whole minutes. For continuous sync, a sub-minute cadence returns `0`. A schedule with no single cadence, such as a custom cron or multiple-time-of-day schedule, returns `null`. For more information, see &#91;continuous sync&#93;(https:​//fivetran.com/docs/core-concepts/syncoverview#continuoussync). (0, 1, 5, 15, 30, 60, 120, 180, 360, 480, 720, 1440)</td>
 </tr>
 </tbody>
 </table>
@@ -776,7 +776,7 @@ sync_frequency
     - name: sync_frequency
       value: {{ sync_frequency }}
       description: |
-        The connection sync frequency in minutes. \`null\` when the connection's schedule has no single cadence to report, such as a custom cron or multiple-time-of-day schedule. If set together with the \`schedule\` object, \`schedule\` takes effect instead; see our [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides) documentation.
+        The connection sync frequency in minutes. If you also specify a \`schedule\` object, \`schedule\` takes precedence. See [Schedule and Networking Field Overrides](https://fivetran.com/docs/developer-resources/rest-api/troubleshooting/schedule-and-networking-overrides).
       valid_values: ['1', '5', '15', '30', '60', '120', '180', '360', '480', '720', '1440']
     - name: data_delay_sensitivity
       value: "{{ data_delay_sensitivity }}"

@@ -5,26 +5,26 @@
       "filename": "fivetran-v1.json",
       "spec_version": "v1",
       "openapi": "3.0.1",
-      "paths": 108,
-      "operations": 183,
+      "paths": 110,
+      "operations": 185,
       "schemas": 151,
-      "sha256": "145d823e8b500c1178ab72de85a9069f1df9038bdd501e8c4705bf39db63a5b0",
-      "sanitized_sha256": "49bd0accfa7e4a4bbda5cffa77025aa99d87d3c0c80caecd3b4ad1402cc2d107",
+      "sha256": "19ebd3ffe8a686bc1f24d7e04015c9485ce585199d7a8d88b0fdb2395cdd3673",
+      "sanitized_sha256": "07c7afa1c158b45df28a391dfade450f5b89e45e1d842a7fffbd415ef0580266",
       "fixes": {
         "discriminator_families_collapsed": 15,
-        "discriminator_variants_dropped": 1712,
+        "discriminator_variants_dropped": 1714,
         "variant_properties_declared": 20,
-        "orphan_schemas_removed": 2877,
+        "orphan_schemas_removed": 2880,
         "accept_header_params_removed": 160,
-        "accept_header_versioned_removed": 23,
+        "accept_header_versioned_removed": 25,
         "bare_object_response_enveloped": 3,
         "data_array_declared": 1,
         "required_name_corrected": 2,
-        "relative_doc_links_absolutized": 66
+        "relative_doc_links_absolutized": 69
       },
       "redactions": {},
-      "bytes": 3361293,
-      "fetched": "2026-12-16"
+      "bytes": 3383844,
+      "fetched": "2026-12-22"
     }
   }
 }

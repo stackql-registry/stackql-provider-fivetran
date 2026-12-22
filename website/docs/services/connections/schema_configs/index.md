@@ -52,12 +52,12 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="enable_new_by_default" /></td>
     <td><code>boolean</code></td>
-    <td>The boolean value specifying whether to enable new schemas, tables, and columns by default</td>
+    <td>The boolean value specifying whether to enable new schemas, tables, and columns by default (x-terraform-ignore: legacy field derived from schema_change_handling (true for ALLOW_ALL), which the provider covers; only returned for config formats older than V2)</td>
 </tr>
 <tr>
     <td><CopyableCode code="row_filtering_supported" /></td>
     <td><code>boolean</code></td>
-    <td>A boolean value that specifies whether row filtering is available for the tables in this connection. It is `true` only when the row filtering feature is enabled for the connection, the connector type supports row filtering. It is `false` when the connector type does not support row filtering. This field is omitted from the response when the row filtering feature is not enabled for the connection.</td>
+    <td>A boolean value that specifies whether row filtering is available for the tables in this connection. It is `true` only when the row filtering feature is enabled for the connection, the connector type supports row filtering. It is `false` when the connector type does not support row filtering. This field is omitted from the response when the row filtering feature is not enabled for the connection. (x-terraform-ignore: read-only connector capability, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="schema_change_handling" /></td>

@@ -58,7 +58,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The date and time the membership was created (example: 2023-08-20T10:15:20.677566Z)</td>
+    <td>The date and time the membership was created (example: 2023-08-20T10:15:20.677566Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="role" /></td>
@@ -87,7 +87,7 @@ The following fields are returned by `SELECT` queries:
 <tr>
     <td><CopyableCode code="created_at" /></td>
     <td><code>string (date-time)</code></td>
-    <td>The date and time the membership was created (example: 2023-08-20T10:15:20.677566Z)</td>
+    <td>The date and time the membership was created (example: 2023-08-20T10:15:20.677566Z, x-terraform-ignore: timestamp reported by the server, not user-managed configuration)</td>
 </tr>
 <tr>
     <td><CopyableCode code="role" /></td>
