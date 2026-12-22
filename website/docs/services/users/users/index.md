@@ -243,7 +243,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-email"><code>email</code></a>, <a href="#parameter-family_name"><code>family_name</code></a>, <a href="#parameter-given_name"><code>given_name</code></a></td>
     <td></td>
-    <td>Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;&lt;br /&gt;&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.&lt;br /&gt;</td>
+    <td>Creates a new user in your Fivetran account.<br /><br />For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.<br /><br />For a service account, the user gets created immediately with no invitation or email validation required.<br /><br />&gt; Note: A service account user can't create another service account user.<br /><br />&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.<br /></td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
@@ -391,7 +391,7 @@ AND has_api_key = '{{ has_api_key }}'
 >
 <TabItem value="create">
 
-Creates a new user in your Fivetran account.&lt;br /&gt;&lt;br /&gt;For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.&lt;br /&gt;&lt;br /&gt;For a service account, the user gets created immediately with no invitation or email validation required.&lt;br /&gt;&lt;br /&gt;&gt; Note: A service account user can't create another service account user.&lt;br /&gt;&lt;br /&gt;&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.&lt;br /&gt;
+Creates a new user in your Fivetran account.<br /><br />For a regular user, an invitation email is sent, and the user must accept it before gaining access; their details are accessible through the API in the meantime.<br /><br />For a service account, the user gets created immediately with no invitation or email validation required.<br /><br />&gt; Note: A service account user can't create another service account user.<br /><br />&gt; Note: If your account limits allowed email domains, the user's email must be in one of the allowed domains. Otherwise, the request fails with a `400` response that lists the rejected email address.<br />
 
 ```sql
 INSERT INTO fivetran.users.users (

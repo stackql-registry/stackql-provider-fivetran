@@ -233,7 +233,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-config"><code>config</code></a>, <a href="#parameter-name"><code>name</code></a>, <a href="#parameter-region"><code>region</code></a>, <a href="#parameter-service"><code>service</code></a></td>
     <td></td>
-    <td>Creates a new private link in your Fivetran account. &lt;br /&gt;&lt;br /&gt;&gt; NOTE: See the &#91;Set Up a Connection With Private Links tutorial&#93;(https:​//fivetran.com/docs/rest-api/tutorials/set-up-connection-with-private-links) to learn how to use this endpoint to set up a &#91;database connection&#93;(https:​//fivetran.com/docs/connectors/databases) with &#91;private networking&#93;(https:​//fivetran.com/docs/using-fivetran/features#privatenetworking).&lt;br /&gt;</td>
+    <td>Creates a new private link in your Fivetran account. <br /><br />&gt; NOTE: See the &#91;Set Up a Connection With Private Links tutorial&#93;(https:​//fivetran.com/docs/rest-api/tutorials/set-up-connection-with-private-links) to learn how to use this endpoint to set up a &#91;database connection&#93;(https:​//fivetran.com/docs/connectors/databases) with &#91;private networking&#93;(https:​//fivetran.com/docs/using-fivetran/features#privatenetworking).<br /></td>
 </tr>
 <tr>
     <td><a href="#update"><CopyableCode code="update" /></a></td>
@@ -354,7 +354,7 @@ WHERE "limit" = '{{ limit }}'
 >
 <TabItem value="create">
 
-Creates a new private link in your Fivetran account. &lt;br /&gt;&lt;br /&gt;&gt; NOTE: See the &#91;Set Up a Connection With Private Links tutorial&#93;(https:​//fivetran.com/docs/rest-api/tutorials/set-up-connection-with-private-links) to learn how to use this endpoint to set up a &#91;database connection&#93;(https:​//fivetran.com/docs/connectors/databases) with &#91;private networking&#93;(https:​//fivetran.com/docs/using-fivetran/features#privatenetworking).&lt;br /&gt;
+Creates a new private link in your Fivetran account. <br /><br />&gt; NOTE: See the &#91;Set Up a Connection With Private Links tutorial&#93;(https:​//fivetran.com/docs/rest-api/tutorials/set-up-connection-with-private-links) to learn how to use this endpoint to set up a &#91;database connection&#93;(https:​//fivetran.com/docs/connectors/databases) with &#91;private networking&#93;(https:​//fivetran.com/docs/using-fivetran/features#privatenetworking).<br />
 
 ```sql
 INSERT INTO fivetran.networking.private_links (

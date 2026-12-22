@@ -193,7 +193,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-connection_id"><code>connection_id</code></a>, <a href="#parameter-encoded_cert"><code>encoded_cert</code></a>, <a href="#parameter-hash"><code>hash</code></a></td>
     <td></td>
-    <td>Approves a certificate, so Fivetran trusts this certificate for a source database connection. &lt;br /&gt;The connection setup tests will fail if a non-approved certificate is provided.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This is only required for source connections based on the following databases: &lt;br /&gt;&gt;  - &#91;MySQL&#93;(https:​//fivetran.com/docs/connectors/databases/mysql#supportedservices)&lt;br /&gt;&gt;  - &#91;PostgreSQL&#93;(https:​//fivetran.com/docs/connectors/databases/postgresql#supportedservices)&lt;br /&gt;&gt;  - &#91;SQLServer&#93;(https:​//fivetran.com/docs/connectors/databases/sql-server#supportedservices)&lt;br /&gt;</td>
+    <td>Approves a certificate, so Fivetran trusts this certificate for a source database connection. <br />The connection setup tests will fail if a non-approved certificate is provided.<br /><br />&gt; NOTE: This is only required for source connections based on the following databases: <br />&gt;  - &#91;MySQL&#93;(https:​//fivetran.com/docs/connectors/databases/mysql#supportedservices)<br />&gt;  - &#91;PostgreSQL&#93;(https:​//fivetran.com/docs/connectors/databases/postgresql#supportedservices)<br />&gt;  - &#91;SQLServer&#93;(https:​//fivetran.com/docs/connectors/databases/sql-server#supportedservices)<br /></td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
@@ -306,7 +306,7 @@ AND "limit" = '{{ limit }}'
 >
 <TabItem value="create">
 
-Approves a certificate, so Fivetran trusts this certificate for a source database connection. &lt;br /&gt;The connection setup tests will fail if a non-approved certificate is provided.&lt;br /&gt;&lt;br /&gt;&gt; NOTE: This is only required for source connections based on the following databases: &lt;br /&gt;&gt;  - &#91;MySQL&#93;(https:​//fivetran.com/docs/connectors/databases/mysql#supportedservices)&lt;br /&gt;&gt;  - &#91;PostgreSQL&#93;(https:​//fivetran.com/docs/connectors/databases/postgresql#supportedservices)&lt;br /&gt;&gt;  - &#91;SQLServer&#93;(https:​//fivetran.com/docs/connectors/databases/sql-server#supportedservices)&lt;br /&gt;
+Approves a certificate, so Fivetran trusts this certificate for a source database connection. <br />The connection setup tests will fail if a non-approved certificate is provided.<br /><br />&gt; NOTE: This is only required for source connections based on the following databases: <br />&gt;  - &#91;MySQL&#93;(https:​//fivetran.com/docs/connectors/databases/mysql#supportedservices)<br />&gt;  - &#91;PostgreSQL&#93;(https:​//fivetran.com/docs/connectors/databases/postgresql#supportedservices)<br />&gt;  - &#91;SQLServer&#93;(https:​//fivetran.com/docs/connectors/databases/sql-server#supportedservices)<br />
 
 ```sql
 INSERT INTO fivetran.certificates.connection_certificates (
