@@ -25,7 +25,7 @@ The biggest fix is the discriminator collapse: about 2,900 of the 3,028 upstream
 - **Naive request body translation on every method with a body.** No DELETE carries a body.
 - **Lifecycle actions are EXEC methods on the resource they act on**; 2 of 48 resources are non-selectable (finding 12).
 - **PATCH is UPDATE.** UPDATE values are sent as strings and the API coerces them (finding 10).
-- **Skip codes** (3 operations): `multipart_package_upload`, `binary_package_download`.
+- **Skip codes** (5 operations): `multipart_package_upload`, `binary_package_download`, `binary_sync_artifact_download`.
 
 ## Toolchain rules
 

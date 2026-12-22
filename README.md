@@ -70,7 +70,7 @@ make split
 
 `make inventory` writes `provider-dev/config/endpoint_inventory.csv`: one row per operation with the vendor's operationId and tag, path and query parameters, cursor pagination, request body kind and properties, the deprecated flag, response shape and object key, service, a draft resource and verb, and a skip reason where an operation is not mapped.
 
-Inventory of the pinned snapshot: 183 operations, 180 mapped and 3 skipped with reason codes (2 `multipart_package_upload`, 1 `binary_package_download`). 35 collections are cursor-paginated; 1 operation is deprecated.
+Inventory of the pinned snapshot: 185 operations, 180 mapped and 5 skipped with reason codes (2 `multipart_package_upload`, 1 `binary_package_download`, 2 `binary_sync_artifact_download`). 35 collections are cursor-paginated; 1 operation is deprecated.
 
 The service split is recorded as ordered path rules in `provider-dev/config/service_names.json` (first match wins, unmatched paths fail the build). `make split` writes one spec per service to `provider-dev/source/` with the path parameters renamed to snake_case.
 

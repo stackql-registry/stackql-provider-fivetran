@@ -150,7 +150,7 @@ Connections did not have this split: the list carried `config` and `status` (obs
 - **Memberships** are `connection_memberships`, `group_memberships` and `user_memberships` under `users` and `teams`; the body names the member `id` (or `user_id`), the path names the owner.
 - **Two entity reads** on external secrets managers: `entities.list` (account-wide, optional `esm_id` filter) and `entities.list_by_esm` (path-scoped).
 - **Non-selectable resources: 2.** `certificates.certificates` is the deprecated account-level approve, which takes the owner in its body and has no read. `hybrid_deployment.hvr_hubs` is the HVR hub registration. Neither has a resource to attach to.
-- **Skip codes (3):** `multipart_package_upload` (Connector SDK package create and update take `multipart/form-data` with a binary file part; any-sdk has no multipart request support, and the Connector SDK CLI is the upload path), `binary_package_download` (the package download returns the package bytes; the spec declares it as `application/json` with an empty schema). The download could be bound with the octet-stream response transform the `aws.s3.objects` read uses (`overrideMediaType` plus a template wrapping the body in one column), but the real content type could not be observed - the account has no package and creating one needs the multipart upload - so it is left skipped rather than bound on a guess.
+- **Skip codes (5):** `multipart_package_upload` (Connector SDK package create and update take `multipart/form-data` with a binary file part; any-sdk has no multipart request support, and the Connector SDK CLI is the upload path), `binary_package_download` (the package download returns the package bytes; the spec declares it as `application/json` with an empty schema). The download could be bound with the octet-stream response transform the `aws.s3.objects` read uses (`overrideMediaType` plus a template wrapping the body in one column), but the real content type could not be observed - the account has no package and creating one needs the multipart upload - so it is left skipped rather than bound on a guess. `binary_sync_artifact_download` (added 2026-12-22, finding 17): the Connector SDK sync logs download returns a ZIP archive and the sync profile download an SVG attachment, both declared as `application/json` with an empty object schema; the same response transform would apply, and the same lack of an observable Connector SDK sync keeps them skipped.
 - **PATCH maps as UPDATE.** The API has no PUT. Nothing maps as REPLACE.
 
 ## 13. In the spec, not served
@@ -201,6 +201,26 @@ Schemas (7 added, 3 removed, 55 changed):
 - A vendor extension, `x-terraform-ignore`, is on 44 properties. It is carried into the generated documents and has no effect on stackql.
 
 Engine: CI installs the latest stackql (v1.2.1028), whose engine is omnisdk. Its effects are in finding 10: the `data__` prefix in `SHOW METHODS` (offline expectations updated), free-form request body objects (fixed in `pre_normalize.mjs`), and the `group_id` -> `groupId` pushdown on `hybrid_deployment.agents` (broken on v1.2.1028, fixed upstream).
+
+## 17. Spec refresh 2026-12-22
+
+The scheduled spec-drift job opened issue #1: the served document moved from the pin of 2026-12-16 (`145d823e8b50...`) to `19ebd3ffe8a6...` (3383844 bytes upstream, 758918 bytes as a snapshot). Accepted with `make refresh-spec`: 110 paths (was 108), 185 operations (was 183), 151 schemas after fixes (unchanged).
+
+| Change | Operation | Provider |
+|---|---|---|
+| added | `GET /v1/connections/{connectionId}/syncs/{syncId}/logs/download` (`download_connector_sdk_sync_logs`, a ZIP archive) | skipped: `binary_sync_artifact_download` |
+| added | `GET /v1/connections/{connectionId}/syncs/{syncId}/profile/download` (`download_connector_sdk_sync_profile`, an SVG attachment) | skipped: `binary_sync_artifact_download` |
+
+Both are declared as `application/json` with an empty object schema, the same pattern as the package download (finding 12). `skipReason` in `lib/spec_helpers.mjs` matches them by path.
+
+Schemas (24 changed, none added or removed):
+
+- The region enum on destinations, private links, proxy agents and the proxy parameter request gains `AWS_AP_SOUTHEAST_3` and `AWS_SA_EAST_1`.
+- `sync_frequency` on the connection response gains `0`.
+- `x-terraform-ignore` is on more properties (certificate and fingerprint details, column, schema and table configs, connection tasks and warnings, connector status, team memberships, transformation schedules). It has no effect on stackql.
+- Description edits on the connector schedule `interval`, and on `hybrid_deployment_agent_id` and `sync_frequency` of the connection update.
+
+No mapping changes (`make mappings`: no breaking mapping changes; 180 mapped, 5 skipped). The provider delta is the region enums, the `sync_frequency` enum and the descriptions in `certificates`, `connections`, `destinations`, `groups`, `networking`, `teams` and `transformations`, and their docs pages. Results on stackql v1.2.1139: offline 48/48, mapping stability 11/11, integration 76/76, docs examples 43/43, meta-route walk with no failures; `make fetch-spec` passes against the served spec.
 
 ## Testing requirements
 

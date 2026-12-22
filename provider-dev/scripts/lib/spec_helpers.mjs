@@ -230,10 +230,14 @@ export function isCursorPaginated(op, pathItem, resolve) {
 //     exclusion, the Connector SDK CLI is the upload path
 //   binary_package_download - the Connector SDK package download returns
 //     the package bytes (declared as an empty JSON schema)
+//   binary_sync_artifact_download - the Connector SDK sync logs (a ZIP
+//     archive) and CPU profile (an SVG attachment) downloads, declared as an
+//     empty JSON object schema
 export function skipReason(upstreamPath, op, resolve) {
   const body = classifyRequestBody(op, resolve);
   if (body.has === 'y' && body.kinds.length > 0 && body.kinds.every((k) => k.startsWith('multipart/'))) return 'multipart_package_upload';
   if (/\/connector-sdk\/packages\/\{[^}]+\}\/download$/.test(upstreamPath)) return 'binary_package_download';
+  if (/\/connections\/\{[^}]+\}\/syncs\/\{[^}]+\}\/(logs|profile)\/download$/.test(upstreamPath)) return 'binary_sync_artifact_download';
   return '';
 }
 
